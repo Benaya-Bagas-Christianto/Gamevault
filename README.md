@@ -80,6 +80,7 @@ MIDTRANS_IS_PRODUCTION=false
 MIDTRANS_IS_SANITIZED=true
 MIDTRANS_IS_3DS=true
 ```
+> Key Midtrans hanya dibutuhkan saat menguji checkout game berbayar; fitur jelajah katalog, wishlist, keranjang, klaim game gratis (`Rp 0`), dan Admin Panel tetap bisa dicoba tanpa key Midtrans.
 
 ---
 
@@ -99,6 +100,7 @@ Digunakan untuk fitur **VaultBot**, asisten chat yang membantu pengguna menjawab
 ```env
 GEMINI_API_KEY=AIzaSy_xxxxxxxxxxxxxxxxxxxxxx
 ```
+> Jika `GEMINI_API_KEY` belum diisi atau masih menggunakan placeholder default, **VaultBot AI** tetap aktif otomatis menggunakan respons *fallback* bawaan.
 
 ---
 
@@ -122,7 +124,9 @@ MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=emailkamu@gmail.com
 MAIL_FROM_NAME="GameVault"
 ```
->  Untuk Gmail, aktifkan **2-Factor Authentication** lalu buat **App Password** di pengaturan akun Google.
+> Untuk Gmail, aktifkan **2-Factor Authentication** lalu buat **App Password** di pengaturan akun Google.
+>
+> **Mode testing lokal tanpa SMTP:** Ubah `MAIL_MAILER=log` di `.env` agar isi email & kode OTP langsung tercatat di `storage/logs/laravel.log` (atau gunakan sandbox seperti Mailtrap).
 
 ---
 
@@ -154,8 +158,10 @@ npm install
 
 **4. Konfigurasi environment**
 ```bash
-# Salin file .env contoh
+# Salin file .env contoh (macOS/Linux/Git Bash/PowerShell)
 cp .env.example .env
+# Atau jika menggunakan Windows Command Prompt (CMD):
+# copy .env.example .env
 
 # Generate application key
 php artisan key:generate
@@ -200,10 +206,11 @@ php artisan db:seed
 > - **Email:** `admin@tokogame.com`
 > - **Password:** `password`
 >
-> *(Opsional)* Untuk mengambil lebih banyak katalog game & harga terbaru langsung dari Steam API:
+> *(Opsional)* Untuk mengambil lebih banyak katalog game, memperbarui harga, atau menyinkronkan tanggal rilis langsung dari Steam API:
 > ```bash
 > php artisan steam:sync
 > php artisan steam:sync-prices
+> php artisan steam:sync-release-dates
 > ```
 
 **9. Build aset frontend**
