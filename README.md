@@ -16,7 +16,7 @@
 
 ##  Tentang GameVault
 
-**GameVault** adalah platform e-commerce khusus game digital PC yang dibangun menggunakan **Laravel 13** dengan desain antarmuka modern bergaya gelap (*dark mode*). Platform ini memungkinkan pengguna untuk membeli game digital dengan lisensi resmi, menerima *license key* secara instan melalui email, serta menikmati berbagai fitur eksklusif seperti sistem poin reward dan AI assistant berbasis Google Gemini.
+**GameVault** adalah platform e-commerce khusus game digital PC yang dibangun menggunakan **Laravel 13** dengan desain antarmuka modern bergaya gelap (*dark mode*). Platform ini memungkinkan pengguna untuk membeli game digital dengan lisensi resmi, menerima *license key* secara instan melalui email, serta menikmati berbagai fitur eksklusif seperti AI assistant berbasis Google Gemini.
 
 ###  Fitur Utama
 
@@ -26,7 +26,6 @@
 |  **Instant Key Delivery** | License key dikirim otomatis ke email setelah pembayaran berhasil |
 |  **Payment Gateway** | Mendukung QRIS, Transfer Bank, GoPay, OVO, DANA, dan Alfamart via Midtrans |
 |  **VaultBot AI** | Asisten chat berbasis Google Gemini untuk membantu pengguna |
-|  **Sistem Poin** | Dapatkan poin dari setiap pembelian dan tukarkan dengan hadiah |
 |  **Library** | Kelola seluruh game yang sudah dibeli dalam satu halaman |
 |  **Wishlist** | Simpan game favorit untuk dibeli nanti |
 |  **Sistem Refund** | Ajukan refund dalam 14 hari dengan alasan yang valid |
@@ -130,7 +129,7 @@ MAIL_FROM_NAME="GameVault"
 ##  Cara Instalasi & Penggunaan
 
 ### Prasyarat
-- **PHP** >= 8.2 dengan ekstensi: `mbstring`, `openssl`, `pdo`, `fileinfo`
+- **PHP** >= 8.3 dengan ekstensi: `mbstring`, `openssl`, `pdo`, `fileinfo`
 - **Composer** >= 2.x
 - **MySQL** >= 8.0
 - **Node.js** >= 18.x & **npm**

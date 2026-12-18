@@ -231,13 +231,25 @@
 }
 .epic-card:hover {
     border-color: rgba(255,255,255,0.25);
+    z-index: 10;
+}
+.epic-card.has-dropdown-open,
+.epic-card:has(.epic-dropdown.show) {
+    z-index: 50 !important;
 }
 .epic-cover-wrap {
     aspect-ratio: 460/215;
     border-radius: 0;
     background: #000;
     position: relative;
+    overflow: visible;
+}
+.epic-cover-wrap a {
+    display: block;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
+    position: relative;
 }
 .epic-cover-wrap img {
     width: 100%;
@@ -311,7 +323,7 @@
     border-radius: 0;
     padding: 6px 0;
     min-width: 170px;
-    z-index: 40;
+    z-index: 100;
     box-shadow: 0 10px 30px rgba(0,0,0,0.85);
     display: none;
 }
@@ -571,7 +583,7 @@
     {{-- Tabs --}}
     <div class="library-tabs">
         <a class="library-tab active" onclick="switchTab(this, 'All', event)">Semua Game ({{ $libraryItems->count() }})</a>
-        <a class="library-tab" onclick="switchTab(this, 'Favorites', event)">Favorit ({{ $libraryItems->where('is_favorite', true)->count() }})</a>
+        <a class="library-tab" onclick="switchTab(this, 'Favorites', event)">Favorit (<span id="favoriteTabCount">{{ $libraryItems->where('is_favorite', true)->count() }}</span>)</a>
     </div>
 
     {{-- Mobile Toolbar (Search & Filter Sheet Trigger) --}}
@@ -663,9 +675,19 @@
                                         @endif
                                     </div>
                                     @if($transaction)
-                                        <div class="epic-dropdown-item" onclick="openInvoiceModal('{{ $transaction->id }}')">
-                                            <i class="fas fa-file-invoice me-2" style="width:16px;"></i> Invoice PDF
-                                        </div>
+                                        @php $trxItemsCount = $transaction->details_count ?? $transaction->details->count(); @endphp
+                                        @if($detail && $trxItemsCount > 1)
+                                            <div class="epic-dropdown-item" data-game-title="{{ $game->title }}" onclick="openInvoiceModal({{ $transaction->id }}, {{ $detail->id }}, this.dataset.gameTitle, {{ $trxItemsCount }}, 'detail')">
+                                                <i class="fas fa-file-invoice me-2 text-primary" style="width:16px;"></i> Invoice Game Ini
+                                            </div>
+                                            <div class="epic-dropdown-item" data-game-title="{{ $game->title }}" onclick="openInvoiceModal({{ $transaction->id }}, {{ $detail->id }}, this.dataset.gameTitle, {{ $trxItemsCount }}, 'transaction')">
+                                                <i class="fas fa-receipt me-2" style="width:16px;"></i> Invoice Pembayaran ({{ $trxItemsCount }})
+                                            </div>
+                                        @else
+                                            <div class="epic-dropdown-item" data-game-title="{{ $game->title }}" onclick="openInvoiceModal({{ $transaction->id }}, {{ $detail ? $detail->id : 'null' }}, this.dataset.gameTitle, {{ $trxItemsCount }}, 'detail')">
+                                                <i class="fas fa-file-invoice me-2" style="width:16px;"></i> Invoice PDF
+                                            </div>
+                                        @endif
                                     @endif
                                     @if($detail && $detail->canRefund())
                                         <a href="{{ route('refund.show', $detail->id) }}" class="epic-dropdown-item text-warning">
@@ -835,11 +857,28 @@
 
 <!-- Invoice PIN Modal -->
 <div id="invoicePinModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:var(--c-surface-elevated); padding:24px; border-radius: 0; width:100%; max-width:400px; border:1px solid var(--c-hairline-strong); box-shadow:0 12px 35px rgba(0,0,0,0.8);">
+    <div style="background:var(--c-surface-elevated); padding:24px; border-radius: 0; width:100%; max-width:420px; border:1px solid var(--c-hairline-strong); box-shadow:0 12px 35px rgba(0,0,0,0.8);">
         <h3 style="margin-top:0; color:var(--c-ink); font-size:1.15rem; font-weight:700;"><i class="fas fa-lock me-2 text-primary"></i> Masukkan PIN Keamanan</h3>
-        <p style="color:var(--c-mute); font-size:0.85rem; margin-bottom:16px;">Masukkan 6 digit PIN akun Anda untuk mengunduh invoice ini.</p>
+        <p style="color:var(--c-mute); font-size:0.85rem; margin-bottom:14px;">Masukkan 6 digit PIN akun Anda untuk mengunduh invoice ini.</p>
         <form id="invoicePinForm">
             @csrf
+            <div id="invoiceScopeSelector" style="display:none; margin-bottom:16px; border:1px solid var(--c-hairline); background:var(--c-canvas); padding:10px 12px;">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--c-mute); margin-bottom:8px;">Pilih Jenis Struk</div>
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.84rem; color:var(--c-ink); margin-bottom:8px;">
+                    <input type="radio" name="invoice_scope" value="detail" style="margin-top:3px; accent-color:var(--c-primary);" checked>
+                    <span>
+                        <strong>Struk Game Ini Saja</strong><br>
+                        <small id="invoiceGameTitleLabel" style="color:var(--c-mute);"></small>
+                    </span>
+                </label>
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.84rem; color:var(--c-ink);">
+                    <input type="radio" name="invoice_scope" value="transaction" style="margin-top:3px; accent-color:var(--c-primary);">
+                    <span>
+                        <strong>Struk Pembayaran Langsung</strong><br>
+                        <small id="invoiceAllItemsLabel" style="color:var(--c-mute);"></small>
+                    </span>
+                </label>
+            </div>
             <div style="margin-bottom:16px;">
                 <input type="password" id="pinInput" name="pin" required maxlength="6" pattern="\d{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="••••••" style="width:100%; padding:12px; background:var(--c-canvas); border:1px solid var(--c-hairline); color:var(--c-ink); border-radius: 0; font-size:1.2rem; text-align:center; letter-spacing:8px; box-sizing:border-box;">
                 <p id="pinError" style="color:var(--c-error); font-size:0.82rem; margin-top:8px; display:none;"></p>
@@ -892,17 +931,33 @@
 <script>
 // Invoice Modal Logic
 let currentTransactionId = null;
+let currentDetailId = null;
 
-function openInvoiceModal(transactionId) {
+function openInvoiceModal(transactionId, detailId = null, gameTitle = '', totalItems = 1, defaultScope = 'detail') {
     currentTransactionId = transactionId;
+    currentDetailId = detailId;
+
     const modal = document.getElementById('invoicePinModal');
     const pinInput = document.getElementById('pinInput');
     const pinError = document.getElementById('pinError');
-    
+    const scopeBox = document.getElementById('invoiceScopeSelector');
+    const gameLabel = document.getElementById('invoiceGameTitleLabel');
+    const allLabel = document.getElementById('invoiceAllItemsLabel');
+
+    if (detailId && totalItems > 1) {
+        scopeBox.style.display = 'block';
+        gameLabel.textContent = gameTitle || 'Hanya game ini';
+        allLabel.textContent = `Semua ${totalItems} game dalam 1 kali pembayaran`;
+        const radio = document.querySelector(`input[name="invoice_scope"][value="${defaultScope}"]`);
+        if (radio) radio.checked = true;
+    } else {
+        scopeBox.style.display = 'none';
+    }
+
     pinInput.value = '';
     pinError.style.display = 'none';
     pinError.textContent = '';
-    
+
     modal.style.display = 'flex';
     setTimeout(() => pinInput.focus(), 150);
 }
@@ -910,6 +965,7 @@ function openInvoiceModal(transactionId) {
 function closeInvoiceModal() {
     document.getElementById('invoicePinModal').style.display = 'none';
     currentTransactionId = null;
+    currentDetailId = null;
 }
 
 // Handle form submission with AJAX
@@ -935,6 +991,15 @@ document.getElementById('invoicePinForm').addEventListener('submit', async funct
         const formData = new FormData();
         formData.append('pin', pin);
         formData.append('_token', document.querySelector('input[name="_token"]').value);
+
+        const scopeBox = document.getElementById('invoiceScopeSelector');
+        const selectedScope = scopeBox && scopeBox.style.display !== 'none'
+            ? (document.querySelector('input[name="invoice_scope"]:checked')?.value || 'detail')
+            : (currentDetailId ? 'detail' : 'transaction');
+
+        if (selectedScope === 'detail' && currentDetailId) {
+            formData.append('detail_id', currentDetailId);
+        }
         
         const response = await fetch(`/invoice/${currentTransactionId}/download`, {
             method: 'POST',
@@ -944,12 +1009,16 @@ document.getElementById('invoicePinForm').addEventListener('submit', async funct
             }
         });
         
-        if (response.ok && response.headers.get('content-type').includes('application/pdf')) {
+        if (response.ok && (response.headers.get('content-type') || '').includes('application/pdf')) {
+            const disposition = response.headers.get('content-disposition') || '';
+            const filenameMatch = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+            const filename = filenameMatch ? decodeURIComponent(filenameMatch[1]) : `invoice-${currentTransactionId}.pdf`;
+
             const blob = await response.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `invoice-${currentTransactionId}.pdf`;
+            a.download = filename;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -1025,9 +1094,14 @@ function toggleDropdown(id, event) {
     document.querySelectorAll('.epic-dropdown').forEach(el => {
         el.classList.remove('show');
     });
+    document.querySelectorAll('.epic-card').forEach(el => {
+        el.classList.remove('has-dropdown-open');
+    });
     
     if (!isShowing) {
         dropdown.classList.add('show');
+        const card = dropdown.closest('.epic-card');
+        if (card) card.classList.add('has-dropdown-open');
     }
 }
 
@@ -1035,6 +1109,7 @@ function toggleDropdown(id, event) {
 document.addEventListener('click', function(e) {
     if (!e.target.closest('.epic-menu-btn') && !e.target.closest('.epic-dropdown')) {
         document.querySelectorAll('.epic-dropdown').forEach(el => el.classList.remove('show'));
+        document.querySelectorAll('.epic-card').forEach(el => el.classList.remove('has-dropdown-open'));
     }
 });
 
@@ -1076,6 +1151,10 @@ async function toggleFavorite(libraryId) {
                 } else {
                     btn.innerHTML = '<i class="far fa-star me-2" style="width:16px;"></i> Tambah Favorit';
                 }
+                const card = btn.closest('.epic-card');
+                if(card) {
+                    card.dataset.favorite = data.is_favorite ? '1' : '0';
+                }
             });
             
             // Toggle star indicator on card cover
@@ -1083,9 +1162,9 @@ async function toggleFavorite(libraryId) {
                 star.style.display = data.is_favorite ? 'flex' : 'none';
             });
 
-            const card = document.querySelector(`.fav-btn-${libraryId}`)?.closest('.epic-card');
-            if(card) {
-                card.dataset.favorite = data.is_favorite ? '1' : '0';
+            const favCountEl = document.getElementById('favoriteTabCount');
+            if(favCountEl) {
+                favCountEl.textContent = document.querySelectorAll('.epic-card[data-favorite="1"]').length;
             }
             applyFilters();
             

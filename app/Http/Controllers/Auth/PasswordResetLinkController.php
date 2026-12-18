@@ -28,13 +28,27 @@ class PasswordResetLinkController extends Controller
     {
         $request->validate([
             'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        Password::sendResetLink(
+        $status = Password::sendResetLink(
             $request->only('email')
         );
 
-        // Always return a success response to prevent email enumeration
-        return back()->with('status', 'Jika email Anda terdaftar, kami telah mengirimkan instruksi reset password ke email tersebut.');
+        if ($status === Password::RESET_THROTTLED) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Terlalu banyak permintaan. Silakan tunggu 60 detik sebelum mengirim ulang link reset password.']);
+        }
+
+        // Always return a confirmation screen to prevent email enumeration
+        return redirect()
+            ->route('password.request')
+            ->with([
+                'status' => 'Jika email tersebut terdaftar di GameVault, kami telah mengirimkan link reset password.',
+                'submitted_email' => $request->email,
+            ]);
     }
 }

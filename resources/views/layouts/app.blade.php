@@ -40,6 +40,11 @@
 
   <div style="display:flex; align-items:center; gap:24px;">
     @auth
+      @php
+        $adminRefundCount = auth()->user()->isAdmin()
+            ? \App\Models\TransactionDetail::where('refund_status', 'requested')->count()
+            : 0;
+      @endphp
       <a href="{{ route('wishlist.index') }}" title="Wishlist" style="color:var(--c-on-dark); font-size:16px; position:relative;">
         <i class="fa fa-heart"></i>
         @if(($wCount = auth()->user()->wishlists()->count()) > 0)
@@ -58,8 +63,8 @@
              onclick="const wrapper = this.parentElement; wrapper.dataset.pinned = wrapper.dataset.pinned === 'true' ? 'false' : 'true'; this.nextElementSibling.style.display = (wrapper.dataset.pinned === 'true' || this.matches(':hover')) ? 'block' : 'none'; event.stopPropagation();">
           <div style="position:relative;">
             <img src="{{ auth()->user()->avatar_url }}" alt="Profile" style="width:32px;height:32px;border-radius: 50%;object-fit:cover;border:1px solid var(--c-primary);">
-            @if(auth()->user()->role === 'admin' && ($refundCount = \App\Models\TransactionDetail::where('refund_status', 'requested')->count()) > 0)
-              <span class="nav-badge" style="position:absolute; top:-6px; right:-6px;">{{ $refundCount }}</span>
+            @if($adminRefundCount > 0)
+              <span class="nav-badge" style="position:absolute; top:-6px; right:-6px;">{{ $adminRefundCount }}</span>
             @endif
           </div>
           <span style="font-weight:700; font-size:14px; color:var(--c-on-dark); user-select: none;">{{ auth()->user()->username ?? auth()->user()->name }}</span>
@@ -82,9 +87,14 @@
             <i class="fas fa-heart" style="width:16px; text-align:center;"></i> Wishlist
           </a>
           
-          @if(auth()->user()->role === 'admin')
-          <a href="{{ route('admin.dashboard') }}" style="display:flex; align-items:center; gap:12px; padding:10px 16px; color:var(--c-body); text-decoration:none; font-size:14px; transition:all 0.2s;" onmouseenter="this.style.background='var(--c-surface-soft)'; this.style.color='var(--c-primary)';" onmouseleave="this.style.background='transparent'; this.style.color='var(--c-body)';">
-            <i class="fas fa-shield-alt" style="width:16px; text-align:center;"></i> Buka Admin Panel
+          @if(auth()->user()->isAdmin())
+          <a href="{{ route('admin.dashboard') }}" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; color:var(--c-body); text-decoration:none; font-size:14px; transition:all 0.2s;" onmouseenter="this.style.background='var(--c-surface-soft)'; this.style.color='var(--c-primary)';" onmouseleave="this.style.background='transparent'; this.style.color='var(--c-body)';">
+            <span style="display:flex; align-items:center; gap:12px;">
+              <i class="fas fa-shield-alt" style="width:16px; text-align:center;"></i> Buka Admin Panel
+            </span>
+            @if($adminRefundCount > 0)
+              <span style="display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:9999px; background:rgba(118,185,0,0.22); border:1px solid rgba(118,185,0,0.65); color:var(--c-primary); font-size:11px; font-weight:800; line-height:1;">{{ $adminRefundCount }}</span>
+            @endif
           </a>
           @endif
           
@@ -154,9 +164,14 @@
       <a href="{{ route('wishlist.index') }}" style="display:flex; align-items:center; gap:12px; color:var(--c-on-dark); text-decoration:none; font-size:14px; padding:6px 0;">
         <i class="fas fa-heart" style="width:18px; text-align:center; color:var(--c-primary);"></i> Wishlist
       </a>
-      @if(auth()->user()->role === 'admin')
-      <a href="{{ route('admin.dashboard') }}" style="display:flex; align-items:center; gap:12px; color:var(--c-on-dark); text-decoration:none; font-size:14px; padding:6px 0;">
-        <i class="fas fa-shield-alt" style="width:18px; text-align:center; color:var(--c-primary);"></i> Buka Admin Panel
+      @if(auth()->user()->isAdmin())
+      <a href="{{ route('admin.dashboard') }}" style="display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--c-on-dark); text-decoration:none; font-size:14px; padding:6px 0;">
+        <span style="display:flex; align-items:center; gap:12px;">
+          <i class="fas fa-shield-alt" style="width:18px; text-align:center; color:var(--c-primary);"></i> Buka Admin Panel
+        </span>
+        @if($adminRefundCount > 0)
+          <span style="display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:9999px; background:rgba(118,185,0,0.22); border:1px solid rgba(118,185,0,0.65); color:var(--c-primary); font-size:11px; font-weight:800; line-height:1;">{{ $adminRefundCount }}</span>
+        @endif
       </a>
       @endif
       <form method="POST" action="{{ route('logout') }}" style="margin:0; margin-top:4px;">
@@ -178,7 +193,7 @@
   </div>
 </div><!-- ═══ BREADCRUMB BAR (Optional) ════════════════════════════════════════ -->
 @if(!request()->routeIs('home'))
-<div style="background:rgba(255,255,255,0.02); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:var(--c-body); height:48px; display:flex; align-items:center; padding:0 48px; font-size:14px; font-weight:700; text-transform:uppercase; border-bottom:1px solid rgba(255,255,255,0.05);">
+<div class="app-breadcrumb" style="background:rgba(255,255,255,0.02); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); color:var(--c-body); height:48px; display:flex; align-items:center; padding:0 48px; font-size:14px; font-weight:700; text-transform:uppercase; border-bottom:1px solid rgba(255,255,255,0.05);">
   <a href="{{ route('home') }}" style="color:var(--c-mute);">HOME</a>
   <i class="fas fa-chevron-right" style="font-size:10px; color:var(--c-mute); margin:0 12px;"></i>
   <span style="color:var(--c-body);">@yield('title')</span>
@@ -482,6 +497,48 @@
 </div> <!-- End Main Area Flex Container -->
 </div> <!-- End App Wrapper -->
 
+@if(!request()->routeIs('game.bundle', 'checkout.*'))
+<style>
+  @media (max-width: 768px) {
+    body { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+    .app-footer { padding-bottom: 84px !important; }
+  }
+</style>
+<nav class="mobile-bottom-nav" aria-label="Navigasi Cepat Mobile">
+  <a href="{{ route('home') }}" class="mobile-bottom-nav-item {{ request()->routeIs('home') ? 'active' : '' }}">
+    <i class="fas fa-home"></i>
+    <span>Beranda</span>
+  </a>
+  <a href="{{ route('store') }}" class="mobile-bottom-nav-item {{ request()->routeIs('store') ? 'active' : '' }}">
+    <i class="fas fa-store"></i>
+    <span>Toko</span>
+  </a>
+  <a href="{{ route('categories') }}" class="mobile-bottom-nav-item {{ request()->routeIs('categories') ? 'active' : '' }}">
+    <i class="fas fa-th-large"></i>
+    <span>Kategori</span>
+  </a>
+  @auth
+    <a href="{{ route('library.index') }}" class="mobile-bottom-nav-item {{ request()->routeIs('library.*') ? 'active' : '' }}">
+      <i class="fas fa-gamepad"></i>
+      <span>Library</span>
+    </a>
+    <a href="{{ route('profile.index') }}" class="mobile-bottom-nav-item {{ request()->routeIs('profile.*') ? 'active' : '' }}">
+      <i class="fas fa-user"></i>
+      <span>Profil</span>
+    </a>
+  @else
+    <a href="{{ route('bantuan') }}" class="mobile-bottom-nav-item {{ request()->routeIs('bantuan') ? 'active' : '' }}">
+      <i class="fas fa-question-circle"></i>
+      <span>Bantuan</span>
+    </a>
+    <a href="{{ route('login') }}" class="mobile-bottom-nav-item {{ request()->routeIs('login') ? 'active' : '' }}">
+      <i class="fas fa-sign-in-alt"></i>
+      <span>Masuk</span>
+    </a>
+  @endauth
+</nav>
+@endif
+
 <!-- ═══ Toast Container ════════════════════════════════════ -->
 <div class="toast-container" id="toast-container"></div>
 
@@ -513,6 +570,59 @@
       container.appendChild(toast);
       if (duration > 0) setTimeout(() => dismissToast(toast), duration);
   }
+
+  function showDeleteConfirmModal(title, message, onConfirm) {
+      let overlay = document.getElementById('delete-confirm-modal-overlay');
+      if (!overlay) {
+          overlay = document.createElement('div');
+          overlay.id = 'delete-confirm-modal-overlay';
+          document.body.appendChild(overlay);
+      }
+      overlay.className = 'modal-overlay open';
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);z-index:99999;display:flex !important;opacity:1 !important;pointer-events:all !important;align-items:center;justify-content:center;';
+      
+      overlay.innerHTML = `
+        <div style="background:#141414; border:1px solid rgba(255,255,255,0.12); border-radius:0; padding:32px 28px; max-width:420px; width:90%; box-shadow:0 25px 60px rgba(0,0,0,0.95); text-align:center; animation:modalIn .2s ease; box-sizing:border-box;">
+          <div style="width:56px; height:56px; background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.3); border-radius:0; margin:0 auto 16px; display:flex; align-items:center; justify-content:center;">
+            <i class="fa-solid fa-trash" style="font-size:24px; color:#ef4444;"></i>
+          </div>
+          <h3 style="font-size:19px; font-weight:800; color:#ffffff; margin:0 0 10px 0; line-height:1.35; font-family:var(--font-heading, inherit);">${title}</h3>
+          <p style="font-size:13.5px; color:#9ca3af; margin:0 0 24px 0; line-height:1.5;">${message}</p>
+          <div style="display:flex; gap:12px; justify-content:center;">
+            <button type="button" class="btn btn-outline" style="border-radius:0; padding:10px 22px; font-weight:600; font-size:13px; color:#ffffff; border:1px solid rgba(255,255,255,0.2); background:transparent; cursor:pointer;" onclick="closeDeleteConfirmModal()">
+              <i class="fa-solid fa-xmark" style="margin-right:6px;"></i> Batal
+            </button>
+            <button type="button" id="confirm-delete-action-btn" class="btn" style="border-radius:0; padding:10px 24px; font-weight:700; font-size:13px; color:#ffffff; background:#dc2626; border:1px solid #ef4444; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <i class="fa-solid fa-trash"></i> Ya, Hapus
+            </button>
+          </div>
+        </div>
+      `;
+
+      overlay.onclick = function(e) {
+          if (e.target === overlay) closeDeleteConfirmModal();
+      };
+
+      const confirmBtn = document.getElementById('confirm-delete-action-btn');
+      if (confirmBtn) {
+          confirmBtn.onclick = function() {
+              closeDeleteConfirmModal();
+              if (typeof onConfirm === 'function') onConfirm();
+          };
+      }
+  }
+
+  function closeDeleteConfirmModal() {
+      const overlay = document.getElementById('delete-confirm-modal-overlay');
+      if (overlay) {
+          overlay.classList.remove('open');
+          overlay.style.display = 'none';
+          overlay.remove();
+      }
+  }
+
+  window.showDeleteConfirmModal = showDeleteConfirmModal;
+  window.closeDeleteConfirmModal = closeDeleteConfirmModal;
 
   function closeSweetAlert() {
       const overlay = document.getElementById('sweet-alert-overlay');
@@ -785,7 +895,7 @@
       @if(session('warning'))
         showSweetAlert('Perhatian!', '{{ addslashes(session("warning")) }}', 'warning');
       @endif
-      @if($errors->any())
+      @if(isset($errors) && $errors->any())
         showSweetAlert('Validasi Gagal!', '{!! addslashes($errors->first()) !!}', 'error');
       @endif
   });
@@ -925,10 +1035,36 @@
       }
   });
 
-  // Scroll Restoration (Fix Position on Back)
-  window.addEventListener("beforeunload", function() {
-    sessionStorage.setItem('scrollPos_' + window.location.pathname + window.location.search, window.scrollY);
+  // Scroll Restoration (Fix Position on Back & Home/Beranda return from Game pages)
+  function savePageScrollState() {
+    const path = window.location.pathname;
+    const key = path + window.location.search;
+    sessionStorage.setItem('scrollPos_' + key, String(window.scrollY));
+    if (key === '/' || path === '/store' || path === '/categories') {
+      sessionStorage.setItem('last_browse_page', key);
+    } else if (!path.startsWith('/game/') && !path.startsWith('/creator/')) {
+      sessionStorage.removeItem('last_browse_page');
+    }
+  }
+  window.addEventListener("beforeunload", savePageScrollState);
+  window.addEventListener("pagehide", savePageScrollState);
+
+  document.addEventListener("click", function(e) {
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const currentPath = window.location.pathname;
+    if (currentPath.startsWith('/game/') || currentPath.startsWith('/creator/')) {
+      try {
+        const targetUrl = new URL(link.href, window.location.origin);
+        const targetKey = targetUrl.pathname + targetUrl.search;
+        const lastBrowsePage = sessionStorage.getItem('last_browse_page');
+        if (targetUrl.origin === window.location.origin && lastBrowsePage && targetKey === lastBrowsePage) {
+          sessionStorage.setItem('restore_scroll_once', targetKey);
+        }
+      } catch (err) {}
+    }
   });
+
   document.addEventListener("DOMContentLoaded", function() {
     // Persistent Background Animation
     if (!sessionStorage.getItem('bg_start_time')) {
@@ -942,18 +1078,30 @@
     style.innerHTML = `body::before { animation-delay: -${elapsedSecs}s !important; }`;
     document.head.appendChild(style);
 
-    // Check if the page is loaded from cache/back-forward history
-    if ((window.performance && window.performance.navigation && window.performance.navigation.type === 2) || 
-        (window.performance && window.performance.getEntriesByType && window.performance.getEntriesByType("navigation").length > 0 && window.performance.getEntriesByType("navigation")[0].type === "back_forward")) {
-      
-      var scrollPos = sessionStorage.getItem('scrollPos_' + window.location.pathname + window.location.search);
-      if (scrollPos) {
-        // Coba segera setelah DOM ready
-        window.scrollTo(0, parseInt(scrollPos));
-        // Coba lagi setelah sedikit jeda (menunggu gambar termuat/CSS grid ter-render)
-        setTimeout(() => window.scrollTo(0, parseInt(scrollPos)), 50);
-        setTimeout(() => window.scrollTo(0, parseInt(scrollPos)), 300);
+    const currentKey = window.location.pathname + window.location.search;
+    const restoreOnceKey = sessionStorage.getItem('restore_scroll_once');
+    const navEntries = (window.performance && window.performance.getEntriesByType)
+      ? window.performance.getEntriesByType("navigation")
+      : [];
+    const isBackForward =
+      (window.performance && window.performance.navigation && window.performance.navigation.type === 2) ||
+      (navEntries.length > 0 && navEntries[0].type === "back_forward");
+
+    if (restoreOnceKey === currentKey || isBackForward) {
+      if (restoreOnceKey === currentKey) {
+        sessionStorage.removeItem('restore_scroll_once');
       }
+      var scrollPos = sessionStorage.getItem('scrollPos_' + currentKey);
+      if (scrollPos !== null) {
+        const targetY = parseInt(scrollPos, 10) || 0;
+        const applyScroll = () => window.scrollTo(0, targetY);
+        applyScroll();
+        setTimeout(applyScroll, 50);
+        setTimeout(applyScroll, 250);
+        window.addEventListener('load', applyScroll, { once: true });
+      }
+    } else if (restoreOnceKey) {
+      sessionStorage.removeItem('restore_scroll_once');
     }
   });
 </script>

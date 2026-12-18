@@ -116,7 +116,7 @@
                             <div>
                                 <div style="font-weight:600;font-size:13px;">{{ $refund->game?->title ?? '-' }}</div>
                                 <div style="font-size:11px;color:var(--nvidia-green);font-weight:700;">
-                                    Rp {{ number_format($refund->amount ?? $refund->game?->price ?? 0, 0, ',', '.') }}
+                                    Rp {{ number_format($refund->price ?? $refund->game?->price ?? 0, 0, ',', '.') }}
                                 </div>
                             </div>
                         </div>
@@ -204,7 +204,7 @@
                 @endif
                 <div>
                     <div style="font-size:13px; font-weight:700; color:var(--text-primary);">{{ $refund->game?->title ?? '-' }}</div>
-                    <div style="font-size:14px; font-weight:800; color:var(--nvidia-green);">Rp {{ number_format($refund->amount ?? $refund->game?->price ?? 0, 0, ',', '.') }}</div>
+                    <div style="font-size:14px; font-weight:800; color:var(--nvidia-green);">Rp {{ number_format($refund->price ?? $refund->game?->price ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
             <div style="font-size:13px; color:var(--text-light); border:1px solid rgba(255,255,255,0.05); padding:8px; border-radius:var(--radius-sm); background:rgba(0,0,0,0.2);">
@@ -222,15 +222,20 @@
                     </div>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                    <form action="{{ route('admin.refunds.reject', $refund->id) }}" method="POST">
-                        @csrf @method('PUT')
-                        <button class="btn-danger w-full" style="width:100%; justify-content:center;" onclick="return confirm('Tolak refund ini?')">
+                    <form action="{{ route('admin.refunds.reject', $refund->id) }}" method="POST"
+                          onsubmit="return confirmAction(event, this, 'Konfirmasi', 'Tolak permintaan refund ini?')">
+                        @csrf
+                        <button type="submit" class="btn-danger w-full" style="width:100%; justify-content:center;">
                             <i class="fa-solid fa-xmark"></i> Tolak
                         </button>
                     </form>
-                    <button class="btn-primary w-full" style="width:100%; justify-content:center;" onclick="openApproveModal({{ $refund->id }}, '{{ addslashes($refund->transaction?->user?->name) }}')">
-                        <i class="fa-solid fa-check"></i> Setujui
-                    </button>
+                    <form action="{{ route('admin.refunds.approve', $refund->id) }}" method="POST"
+                          onsubmit="return confirmAction(event, this, 'Konfirmasi', 'Setujui refund ini?')">
+                        @csrf
+                        <button type="submit" class="btn-primary w-full" style="width:100%; justify-content:center;">
+                            <i class="fa-solid fa-check"></i> Setujui
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -268,12 +273,13 @@
             <tbody>
                 @forelse($processedRefunds ?? [] as $refund)
                 @php
-                    $st  = $refund->status ?? 'pending';
+                    $st  = $refund->refund_status ?? 'pending';
                     $cls = match($st) {
                         'approved' => 'status-approved',
                         'rejected' => 'status-rejected',
                         default    => 'status-pending',
                     };
+                    $processedAt = $refund->refund_processed_at ?? $refund->updated_at;
                 @endphp
                 <tr>
                     <td>
@@ -301,18 +307,18 @@
                     </td>
                     <td>
                         <span style="font-weight:800;color:var(--nvidia-green);">
-                            Rp {{ number_format($refund->amount ?? $refund->game?->price ?? 0, 0, ',', '.') }}
+                            Rp {{ number_format($refund->price ?? $refund->game?->price ?? 0, 0, ',', '.') }}
                         </span>
                     </td>
                     <td>
                         <span class="status-badge {{ $cls }}">{{ ucfirst($st) }}</span>
                     </td>
                     <td style="font-size:12.5px;color:#6b7280;">
-                        {{ $refund->updated_at ? $refund->updated_at->format('d M Y H:i') : '-' }}
+                        {{ $processedAt ? \Carbon\Carbon::parse($processedAt)->format('d M Y H:i') : '-' }}
                     </td>
                     <td>
-                        <span class="refund-reason text-muted" style="font-size:12px; cursor: pointer; border-bottom: 1px dashed rgba(255,255,255,0.3);" onclick="showSweetAlert('Catatan Admin', '{{ addslashes(str_replace(["\r", "\n"], ' ', $refund->admin_note ?? $refund->rejection_reason ?? '-')) }}', 'warning')" title="Klik untuk lihat selengkapnya">
-                            {{ $refund->admin_note ?? $refund->rejection_reason ?? '-' }}
+                        <span class="refund-reason text-muted" style="font-size:12px; cursor: pointer; border-bottom: 1px dashed rgba(255,255,255,0.3);" onclick="showSweetAlert('Alasan Refund User', '{{ addslashes(str_replace(["\r", "\n"], ' ', $refund->refund_reason ?? '-')) }}', 'warning')" title="Klik untuk lihat selengkapnya">
+                            {{ $refund->refund_reason ?? '-' }}
                         </span>
                     </td>
                 </tr>
@@ -334,12 +340,13 @@
     <div class="mobile-cards-wrap">
         @forelse($processedRefunds ?? [] as $refund)
         @php
-            $st  = $refund->status ?? 'pending';
+            $st  = $refund->refund_status ?? 'pending';
             $cls = match($st) {
                 'approved' => 'status-approved',
                 'rejected' => 'status-rejected',
                 default    => 'status-pending',
             };
+            $processedAt = $refund->refund_processed_at ?? $refund->updated_at;
         @endphp
         <div class="game-mobile-card">
             <div class="game-mobile-header">
@@ -359,14 +366,14 @@
                 @endif
                 <div>
                     <div style="font-size:13px; font-weight:700; color:var(--text-primary);">{{ $refund->game?->title ?? '-' }}</div>
-                    <div style="font-size:14px; font-weight:800; color:var(--nvidia-green);">Rp {{ number_format($refund->amount ?? $refund->game?->price ?? 0, 0, ',', '.') }}</div>
+                    <div style="font-size:14px; font-weight:800; color:var(--nvidia-green);">Rp {{ number_format($refund->price ?? $refund->game?->price ?? 0, 0, ',', '.') }}</div>
                 </div>
             </div>
             
-            @if($refund->admin_note || $refund->rejection_reason)
+            @if($refund->refund_reason)
             <div style="font-size:12px; color:var(--text-light); border:1px solid rgba(255,255,255,0.05); padding:8px; border-radius:var(--radius-sm); background:rgba(0,0,0,0.2);">
-                <div style="color:#9ca3af;font-weight:700;font-size:11px;margin-bottom:4px;text-transform:uppercase;">Catatan Admin</div>
-                {{ $refund->admin_note ?? $refund->rejection_reason ?? '-' }}
+                <div style="color:#9ca3af;font-weight:700;font-size:11px;margin-bottom:4px;text-transform:uppercase;">Alasan Refund User</div>
+                {{ $refund->refund_reason }}
             </div>
             @endif
             
@@ -376,7 +383,7 @@
                         #{{ $refund->transaction?->order_id ?? $refund->transaction_id ?? '-' }}
                     </div>
                     <div style="font-size:12px;color:#9ca3af;">
-                        <i class="fa-solid fa-calendar"></i> {{ $refund->updated_at ? $refund->updated_at->format('d M Y') : '-' }}
+                        <i class="fa-solid fa-calendar"></i> {{ $processedAt ? \Carbon\Carbon::parse($processedAt)->format('d M Y') : '-' }}
                     </div>
                 </div>
             </div>

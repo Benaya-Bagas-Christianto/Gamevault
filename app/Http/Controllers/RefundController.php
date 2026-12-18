@@ -19,6 +19,10 @@ class RefundController extends Controller
     {
         abort_unless($detail->transaction->user_id === Auth::id(), 403);
 
+        if ($detail->isFree()) {
+            return back()->with('error', 'Game gratis tidak dapat diajukan refund karena tidak ada pembayaran uang.');
+        }
+
         if (! $detail->canRefund()) {
             return back()->with('error', 'Permintaan refund tidak valid. Pastikan game dibeli kurang dari 14 hari dan belum di-refund.');
         }

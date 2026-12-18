@@ -39,7 +39,13 @@ class GameController extends Controller
             $query->where('is_active', $request->get('status'));
         }
 
-        $games = $query->paginate(5)->withQueryString();
+        $games = $query->paginate(15)->withQueryString();
+        if ($games->lastPage() > 0 && $games->currentPage() > $games->lastPage()) {
+            return redirect()->route('admin.games.index', array_merge(
+                array_filter($request->only(['search', 'status']), fn ($v) => $v !== null && $v !== ''),
+                ['page' => $games->lastPage()]
+            ));
+        }
         return response()->view('admin.games.index', compact('games'))
                          ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
                          ->header('Pragma', 'no-cache')
@@ -96,9 +102,10 @@ class GameController extends Controller
             ->with('success', 'Game berhasil ditambahkan!');
     }
 
-    public function edit(Game $game)
+    public function edit(Request $request, Game $game)
     {
-        return view('admin.games.edit', compact('game'));
+        $returnQuery = $this->extractReturnQuery($request);
+        return view('admin.games.edit', compact('game', 'returnQuery'));
     }
 
     public function update(Request $request, Game $game)
@@ -118,7 +125,7 @@ class GameController extends Controller
             'youtube_link' => 'nullable|url',
         ]);
 
-        $data = $request->except('cover_image');
+        $data = $request->except(['cover_image', 'return_page', 'return_search', 'return_status']);
 
         if ($request->hasFile('cover_image')) {
             // Delete old image
@@ -145,11 +152,11 @@ class GameController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.games.index')
+        return redirect()->route('admin.games.index', $this->extractReturnQuery($request))
             ->with('success', 'Game berhasil diperbarui!');
     }
 
-    public function destroy(Game $game)
+    public function destroy(Request $request, Game $game)
     {
         if ($game->cover_image && Storage::disk('public')->exists($game->cover_image)) {
             Storage::disk('public')->delete($game->cover_image);
@@ -157,8 +164,41 @@ class GameController extends Controller
 
         $game->delete();
 
-        return redirect()->route('admin.games.index')
+        return redirect()->route('admin.games.index', $this->extractReturnQuery($request))
             ->with('success', 'Game berhasil dihapus.');
+    }
+
+    /**
+     * Extract pagination and filter parameters to return the admin to the same list page.
+     */
+    private function extractReturnQuery(Request $request): array
+    {
+        $params = [
+            'page'   => $request->input('return_page', $request->query('page')),
+            'search' => $request->input('return_search', $request->query('search')),
+            'status' => $request->input('return_status', $request->query('status')),
+        ];
+
+        $filtered = array_filter($params, fn ($v) => $v !== null && $v !== '');
+        if (!empty($filtered)) {
+            return $filtered;
+        }
+
+        $previous = url()->previous();
+        $indexUrl = route('admin.games.index');
+        if ($previous && str_starts_with($previous, $indexUrl)) {
+            $queryStr = parse_url($previous, PHP_URL_QUERY);
+            if ($queryStr) {
+                parse_str($queryStr, $prevParams);
+                return array_filter([
+                    'page'   => $prevParams['page'] ?? null,
+                    'search' => $prevParams['search'] ?? null,
+                    'status' => $prevParams['status'] ?? null,
+                ], fn ($v) => $v !== null && $v !== '');
+            }
+        }
+
+        return [];
     }
 
     public function destroyGallery($id)

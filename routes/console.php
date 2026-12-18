@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('steam:sync-prices')->daily();
+Schedule::command('steam:sync-release-dates --broken')->daily();
+Schedule::call(fn () => \App\Models\Transaction::expireStalePending())->hourly();

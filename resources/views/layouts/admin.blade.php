@@ -457,7 +457,7 @@
             font-size: 13.5px; font-weight: 500; margin-bottom: 20px;
             display: flex; align-items: center; gap: 10px; border: 1px solid transparent;
         }
-        .alert-warning { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.3); color: #92400e; }
+        .alert-warning { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); color: #92400e; }
         .alert-success { background: rgba(16,185,129,.1); border-color: rgba(16,185,129,.3); color: #065f46; }
         .alert-danger  { background: rgba(239,68,68,.1);  border-color: rgba(239,68,68,.3);  color: #7f1d1d; }
         .alert a { color: inherit; font-weight: 700; }
@@ -575,27 +575,27 @@
 
         /* ---- TOAST ---- */
         .toast-container {
-            position: fixed; bottom: 24px; right: 24px;
+            position: fixed; top: calc(var(--topbar-h) + 14px); right: 24px; bottom: auto;
             z-index: 9999; display: flex; flex-direction: column; gap: 10px;
         }
         .toast {
             min-width: 280px; max-width: 380px;
             background: #252525; border-radius: 0;
             box-shadow: 0 8px 30px rgba(0,0,0,.5);
-            border-left: 4px solid var(--nvidia-green);
+            border: 1px solid rgba(118,185,0,0.45);
             padding: 14px 18px; display: flex; align-items: flex-start; gap: 12px;
-            animation: slideUp .3s ease;
+            animation: slideDown .3s ease;
         }
         @media (max-width: 900px) {
             .toast-container {
-                bottom: 16px; right: 16px; left: 16px;
+                top: calc(var(--topbar-h) + 12px); right: 16px; left: 16px;
             }
             .toast {
                 min-width: 0; max-width: 100%; width: 100%;
             }
         }
-        .toast.toast-error { border-left-color: #dc2626; }
-        .toast.toast-warning { border-left-color: #d97706; }
+        .toast.toast-error { border-color: rgba(220,38,38,0.55); }
+        .toast.toast-warning { border-color: rgba(217,119,6,0.55); }
         .toast-icon { font-size: 18px; margin-top: 1px; flex-shrink: 0; }
         .toast-success .toast-icon { color: var(--nvidia-green); }
         .toast-error .toast-icon { color: #dc2626; }
@@ -605,14 +605,14 @@
         .toast-msg { font-size: 12.5px; color: var(--text-light); margin-top: 2px; }
         .toast-close { background: none; border: none; cursor: pointer; color: #ccc; font-size: 14px; padding: 0; transition: var(--transition); }
         .toast-close:hover { color: #666; }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideOut { to { opacity: 0; transform: translateY(16px); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideOut { to { opacity: 0; transform: translateY(-16px); } }
 
         @media (max-width: 600px) {
             .toast-container {
                 left: 16px;
                 right: 16px;
-                bottom: 16px;
+                top: calc(var(--topbar-h) + 12px);
                 align-items: stretch;
             }
             .toast {
@@ -770,9 +770,9 @@
                        class="{{ request()->routeIs('admin.refunds.*') ? 'active' : '' }}">
                         <i class="fa-solid fa-rotate-left nav-icon"></i>
                         Refunds
-                        @php $pendingRefundCount = session('pending_refund_count', 0); @endphp
+                        @php $pendingRefundCount = \App\Models\TransactionDetail::where('refund_status', 'requested')->count(); @endphp
                         @if($pendingRefundCount > 0)
-                            <span class="nav-badge">{{ $pendingRefundCount }}</span>
+                            <span class="nav-badge" style="display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:9999px; background:rgba(118,185,0,0.22); border:1px solid rgba(118,185,0,0.65); color:var(--nvidia-green); font-size:11px; font-weight:800; line-height:1;">{{ $pendingRefundCount }}</span>
                         @endif
                     </a>
                 </li>
@@ -810,6 +810,9 @@
             <div class="topbar-right">
                 <a href="{{ route('admin.refunds.index') }}" class="topbar-icon-btn" title="Refunds">
                     <i class="fa-solid fa-rotate-left"></i>
+                    @if(isset($pendingRefundCount) && $pendingRefundCount > 0)
+                        <span style="position:absolute; top:-6px; right:-6px; display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px; border-radius:9999px; background:rgba(118,185,0,0.22); border:1px solid rgba(118,185,0,0.65); color:var(--nvidia-green); font-size:10px; font-weight:800; line-height:1; backdrop-filter:blur(4px);">{{ $pendingRefundCount }}</span>
+                    @endif
                 </a>
 
                 <div class="topbar-admin">
@@ -917,12 +920,68 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Check pending refund count
     @php
-        $pendingCount = session('pending_refund_count', 0);
+        $pendingCount = !request()->routeIs('admin.refunds.*')
+            ? \App\Models\TransactionDetail::where('refund_status', 'requested')->count()
+            : 0;
     @endphp
     @if($pendingCount > 0)
         setTimeout(() => showToast('warning', 'Refund Pending', '{{ $pendingCount }} permintaan refund menunggu persetujuan.', 6000), 1200);
     @endif
 });
+
+function closeAdminConfirm() {
+    const overlay = document.getElementById('admin-confirm-overlay');
+    if (overlay) {
+        overlay.classList.remove('open');
+        setTimeout(() => overlay.remove(), 250);
+    }
+}
+
+function confirmAction(e, formEl, title, message) {
+    if (e) e.preventDefault();
+    if (!formEl || formEl.dataset.submitting === 'true') return false;
+
+    let overlay = document.getElementById('admin-confirm-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'admin-confirm-overlay';
+        overlay.className = 'modal-overlay';
+        overlay.style.zIndex = '2500';
+        document.body.appendChild(overlay);
+    }
+
+    const safeTitle = String(title || 'Konfirmasi');
+    const safeMsg = String(message || 'Apakah Anda yakin melanjutkan tindakan ini?');
+
+    overlay.innerHTML = `
+      <div class="modal-box" style="max-width:420px;">
+        <div class="modal-icon" style="background:rgba(118,185,0,0.12); border:1px solid rgba(118,185,0,0.4);">
+          <i class="fa-solid fa-circle-question" style="color:var(--nvidia-green);"></i>
+        </div>
+        <div class="modal-title">${safeTitle}</div>
+        <div class="modal-desc">${safeMsg}</div>
+        <div class="modal-actions">
+          <button type="button" class="btn-outline" onclick="closeAdminConfirm()" style="padding:10px 18px;">Batal</button>
+          <button type="button" class="btn-primary" id="admin-confirm-proceed-btn" style="padding:10px 20px;">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('admin-confirm-proceed-btn').onclick = function() {
+        formEl.dataset.submitting = 'true';
+        const submitBtn = formEl.querySelector('button[type="submit"], button:not([type])');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+        }
+        closeAdminConfirm();
+        formEl.submit();
+    };
+
+    void overlay.offsetWidth;
+    overlay.classList.add('open');
+    return false;
+}
 
 function closeSweetAlert() {
         const overlay = document.getElementById('sweet-alert-overlay');
@@ -988,9 +1047,17 @@ function openDeleteModal(gameId, gameTitle) {
     const title = document.getElementById('deleteModalTitle');
     if (!modal || !form) return;
     if (title) title.textContent = `Hapus "${gameTitle}"?`;
-    form.action = form.dataset.baseAction.replace('__ID__', gameId);
+    form.action = '/admin/games/' + encodeURIComponent(gameId);
     modal.classList.add('open');
 }
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    if (modal) {
+        modal.classList.remove('open');
+    }
+}
+
 function closeModal(id) {
     const modal = document.getElementById(id);
     if(modal) {

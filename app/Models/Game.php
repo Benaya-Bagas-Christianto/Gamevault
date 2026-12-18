@@ -171,4 +171,58 @@ class Game extends Model
     {
         return $this->hasMany(Game::class, 'parent_id')->where('type', 'dlc');
     }
+
+    /**
+     * Parse a Steam release_date string (supporting Indonesian and English month names) to Y-m-d or null.
+     */
+    public static function parseSteamReleaseDate(?string $rawDate): ?string
+    {
+        if ($rawDate === null) {
+            return null;
+        }
+
+        $normalized = preg_replace('/[,]+/', ' ', trim($rawDate));
+        $normalized = trim((string) preg_replace('/\s+/', ' ', (string) $normalized));
+
+        if (
+            $normalized === ''
+            || preg_match('/^\d{4}$/', $normalized)
+            || preg_match('/\bQ[1-4]\b/i', $normalized)
+            || preg_match('/(coming\s*soon|segera\s*hadir|to\s*be\s*announced|tba|akan\s*datang)/i', $normalized)
+        ) {
+            return null;
+        }
+
+        $indonesianMonths = [
+            '/\bjanuari\b/i'  => 'January',
+            '/\bfebruari\b/i' => 'February',
+            '/\bpebruari\b/i' => 'February',
+            '/\bmaret\b/i'    => 'March',
+            '/\bmei\b/i'      => 'May',
+            '/\bjuni\b/i'     => 'June',
+            '/\bjuli\b/i'     => 'July',
+            '/\bagustus\b/i'  => 'August',
+            '/\bagu\b/i'      => 'Aug',
+            '/\boktober\b/i'  => 'October',
+            '/\bokt\b/i'      => 'Oct',
+            '/\bnopember\b/i' => 'November',
+            '/\bdesember\b/i' => 'December',
+            '/\bdes\b/i'      => 'Dec',
+        ];
+
+        $normalized = preg_replace(array_keys($indonesianMonths), array_values($indonesianMonths), $normalized);
+
+        try {
+            $parsed = \Carbon\Carbon::parse((string) $normalized);
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        $maxYear = (int) date('Y') + 5;
+        if ($parsed->year < 1980 || $parsed->year > $maxYear) {
+            return null;
+        }
+
+        return $parsed->format('Y-m-d');
+    }
 }

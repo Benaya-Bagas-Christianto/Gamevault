@@ -261,7 +261,6 @@
         font-size: 13px;
         font-weight: 700;
         border-radius: 0;
-        border: 1px solid transparent;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -269,6 +268,15 @@
         gap: 6px;
         white-space: nowrap;
         transition: all 0.2s;
+    }
+    .store-cart-btn.btn-outline {
+        border: 2px solid var(--c-primary);
+        background: rgba(118, 185, 0, 0.1);
+        color: var(--c-ink);
+    }
+    .store-cart-btn.btn-outline:hover {
+        background: var(--c-primary);
+        color: #000000;
     }
     .store-wishlist-btn {
         width: 38px;

@@ -1053,6 +1053,8 @@ body::before {
     animation: svg-stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
 }
 
+.mobile-only { display: none !important; }
+
 /* ============================================================
    RESPONSIVE (Mobile & Tablet)
    ============================================================ */
@@ -1071,6 +1073,7 @@ body::before {
   /* Hide Desktop Navbar Links */
   .nav-links { display: none !important; }
   .desktop-only { display: none !important; }
+  .mobile-only { display: block !important; }
   .profile-dropdown-wrapper { display: none !important; }
   .mobile-menu-btn { display: block !important; }
   
@@ -1093,10 +1096,89 @@ body::before {
     padding-left: 16px;
     padding-right: 16px;
   }
+
+  /* Breadcrumb & Modals Mobile */
+  .app-breadcrumb {
+    padding: 0 16px !important;
+    height: 40px !important;
+    font-size: 12px !important;
+  }
+  .app-breadcrumb > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modal-overlay { padding: 12px; }
+  .modal-header, .modal-body, .modal-footer { padding: 16px; }
+  .toast-container { left: 12px; right: 12px; bottom: 74px; }
+  .toast { min-width: 0; max-width: 100%; width: 100%; }
+
+  /* Prevent sticky touch hover expansion on status icon badges */
+  .in-library-label:hover { width: 28px; }
+  .in-library-label-sm:hover { width: 20px; }
+  .status-label-cart:hover, .status-label-wishlist:hover { width: 28px; }
+  .status-label-sm:hover { width: 20px; }
+  .in-library-label:hover .label-text,
+  .status-label-cart:hover .label-text,
+  .status-label-wishlist:hover .label-text { opacity: 0; }
   
   /* Typography */
   .t-display-xl { font-size: 32px; }
   .t-display-lg { font-size: 28px; }
   .t-heading-xl { font-size: 22px; }
   .t-heading-lg { font-size: 20px; }
+}
+
+/* Mobile Thumb Bottom Navigation Bar */
+.mobile-bottom-nav {
+  display: none;
+}
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(8, 8, 8, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--c-hairline-strong);
+    z-index: 90;
+    align-items: stretch;
+    justify-content: space-around;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.7);
+  }
+  .mobile-bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    text-decoration: none;
+    color: var(--c-mute);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    transition: color 0.15s;
+    position: relative;
+  }
+  .mobile-bottom-nav-item i {
+    font-size: 16px;
+  }
+  .mobile-bottom-nav-item.active {
+    color: var(--c-primary);
+  }
+  .mobile-bottom-nav-item.active::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 22%;
+    right: 22%;
+    height: 2px;
+    background: var(--c-primary);
+  }
 }

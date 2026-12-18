@@ -21,7 +21,11 @@
       <div>
         <div class="t-body-strong">{{ $detail->game->title }}</div>
         <div class="text-mute t-caption-sm mt-xs">Dibeli: {{ $detail->transaction->paid_at->format('d M Y') }}</div>
-        <div class="text-green t-body-strong mt-xs">Rp {{ number_format($detail->price, 0, ',', '.') }}</div>
+        @if($detail->isFree())
+          <div class="text-green t-body-strong mt-xs">GRATIS</div>
+        @else
+          <div class="text-green t-body-strong mt-xs">Rp {{ number_format($detail->price, 0, ',', '.') }}</div>
+        @endif
       </div>
     </div>
 
@@ -38,15 +42,19 @@
       <div class="alert alert-success">
         <i class="fa fa-check"></i> Refund telah disetujui.
       </div>
+    @elseif($detail->isFree())
+      <div class="alert alert-error">
+        <i class="fa fa-ban"></i> Game gratis tidak dapat diajukan refund karena tidak ada pembayaran uang pada item ini.
+      </div>
     @else
       @php
-        $daysPassed = $detail->transaction->paid_at->diffInDays(now());
-        $daysLeft = 14 - $daysPassed;
+        $daysPassed = (int) $detail->transaction->paid_at->diffInDays(now());
+        $daysLeft = max(0, 14 - $daysPassed);
       @endphp
 
-      @if($daysLeft >= 0)
+      @if($daysPassed < 14)
         <div class="alert alert-info">
-          <i class="fa fa-info-circle"></i> Sisa waktu kelayakan refund: <strong>{{ $daysLeft }} hari</strong>
+          <i class="fa fa-info-circle"></i> Sisa waktu kelayakan refund: <strong>{{ floor($daysLeft) }} hari</strong>
         </div>
 
         <form action="{{ route('refund.request', $detail->id) }}" method="POST">

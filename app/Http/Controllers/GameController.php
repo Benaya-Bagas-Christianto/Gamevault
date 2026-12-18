@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class GameController extends Controller
 {
-    public function show(Game $game)
+    public function show(Request $request, Game $game)
     {
         abort_if(! $game->is_active, 404);
 
@@ -85,6 +85,8 @@ class GameController extends Controller
             ->take(20)
             ->get();
 
+        $breadcrumbParent = $this->resolveBreadcrumbParent($request);
+
         return view('game.show', compact(
             'game',
             'userReview',
@@ -95,8 +97,62 @@ class GameController extends Controller
             'canReview',
             'avgRating',
             'reviewsCount',
-            'relatedGames'
+            'relatedGames',
+            'breadcrumbParent'
         ));
+    }
+
+    /**
+     * Resolve middle breadcrumb label and URL based on same-host HTTP Referer.
+     */
+    private function resolveBreadcrumbParent(Request $request): array
+    {
+        $default = [
+            'label'  => 'Toko',
+            'url'    => route('store'),
+            'source' => 'default',
+        ];
+
+        $referer = $request->headers->get('referer');
+        if (! $referer) {
+            return $default;
+        }
+
+        $parsed = parse_url($referer);
+        if (! is_array($parsed)) {
+            return $default;
+        }
+
+        if (isset($parsed['host']) && strcasecmp($parsed['host'], $request->getHost()) !== 0) {
+            return $default;
+        }
+
+        $path  = $parsed['path'] ?? '/';
+        $query = isset($parsed['query']) && $parsed['query'] !== '' ? ('?' . $parsed['query']) : '';
+
+        return match ($path) {
+            '/categories' => [
+                'label'  => 'Kategori',
+                'url'    => route('categories') . $query,
+                'source' => 'categories',
+            ],
+            '/store' => [
+                'label'  => 'Toko',
+                'url'    => route('store') . $query,
+                'source' => 'store',
+            ],
+            '/library' => [
+                'label'  => 'Library',
+                'url'    => route('library.index'),
+                'source' => 'library',
+            ],
+            '/wishlist' => [
+                'label'  => 'Wishlist',
+                'url'    => route('wishlist.index'),
+                'source' => 'wishlist',
+            ],
+            default => $default,
+        };
     }
 
     public function dlc(Game $game)

@@ -96,16 +96,7 @@ class FetchSteamGames extends Command
                 $publisher = isset($gameData['publishers']) ? $gameData['publishers'][0] : 'Unknown';
                 
                 // Process Release Date
-                $releaseDate = null;
-                if (isset($gameData['release_date']) && !$gameData['release_date']['coming_soon']) {
-                    try {
-                        // Attempt to parse date, fallback to null if fails
-                        $parsedDate = \Carbon\Carbon::parse($gameData['release_date']['date']);
-                        $releaseDate = $parsedDate->format('Y-m-d');
-                    } catch (\Exception $e) {
-                        $releaseDate = null;
-                    }
-                }
+                $releaseDate = Game::parseSteamReleaseDate($gameData['release_date']['date'] ?? null);
 
                 // Process Cover Image
                 $imageUrl = $gameData['header_image'];

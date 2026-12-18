@@ -14,7 +14,12 @@ class LibraryController extends Controller
             ->whereHas('game', function ($query) {
                 $query->where('type', 'game');
             })
-            ->with(['game', 'transactionDetail.transaction'])
+            ->with([
+                'game',
+                'transactionDetail.transaction' => function ($query) {
+                    $query->withCount('details');
+                },
+            ])
             ->latest()
             ->get();
 

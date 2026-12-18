@@ -111,7 +111,7 @@
     <div class="admin-card">
         <div class="admin-card-header">
             <div class="admin-card-title">
-                <i class="fa-solid fa-chart-line"></i> Grafik Revenue (30 Hari Terakhir)
+                <i class="fa-solid fa-chart-line"></i> Grafik Revenue (12 Bulan Terakhir)
             </div>
         </div>
         <div class="admin-card-body">

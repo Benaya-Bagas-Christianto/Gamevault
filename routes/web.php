@@ -49,6 +49,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'process'])->name('checkout.process');
     Route::post('/checkout/token', [CheckoutController::class, 'getToken'])->name('checkout.token');
     Route::post('/checkout/finalize', [CheckoutController::class, 'finalize'])->name('checkout.finalize');
+    Route::post('/checkout/cancel-pending', [CheckoutController::class, 'cancelPending'])->name('checkout.cancel-pending');
 
     // Library
     Route::get('/library', [LibraryController::class, 'index'])->name('library.index');
@@ -123,3 +124,4 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
 
 // ─── Breeze Auth Routes ───────────────────────────────────────────────────────
 require __DIR__.'/auth.php';
+

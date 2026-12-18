@@ -39,19 +39,33 @@
     z-index: 1;
 }
 
+.mobile-history-list {
+    display: none;
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
+    .profile-section-wrap {
+        padding-top: 20px !important;
+        padding-bottom: 32px !important;
+        margin-bottom: 24px !important;
+    }
     .layout-sidebar {
         display: flex !important;
         flex-direction: column !important;
         width: 100%;
-        gap: 24px;
+        gap: 16px;
     }
     .layout-sidebar > .card {
         width: 100% !important;
         min-width: 0 !important;
         box-sizing: border-box;
         overflow: hidden;
+        padding: 18px 16px;
+    }
+    .modal-box {
+        padding: 20px 18px;
+        width: 92%;
     }
     .profile-tabs-container {
         flex-wrap: wrap !important;
@@ -66,82 +80,58 @@
         padding: 8px !important;
         font-size: 0.8rem;
     }
-    
-    .table-wrap table, .table-wrap thead, .table-wrap tbody, .table-wrap th, .table-wrap td, .table-wrap tr {
-        display: block;
+    .desktop-history-table {
+        display: none !important;
     }
-    .table-wrap thead tr {
-        position: absolute;
-        top: -9999px;
-        left: -9999px;
+    .mobile-history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
     }
-    .table-wrap tr {
-        border: 1px solid var(--c-hairline);
-        border-radius: 8px;
-        margin-bottom: 16px;
+    .mobile-history-card {
         background: var(--c-surface-soft);
-        padding: 16px;
+        border: 1px solid var(--c-hairline);
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
     }
-    .table-wrap td {
-        border: none !important;
-        position: relative;
-        padding: 8px 0 8px 40% !important;
-        text-align: right !important;
-        min-height: 32px;
+    .mobile-history-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .mobile-history-order {
+        font-size: 0.85rem;
+        font-weight: 800;
+        color: var(--c-ink);
+        word-break: break-all;
+    }
+    .mobile-history-meta {
         display: flex;
         align-items: center;
-        justify-content: flex-end;
-    }
-    .table-wrap td::before {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        left: 0;
-        width: 35%;
-        padding-right: 10px;
-        white-space: nowrap;
-        text-align: left;
-        font-weight: 600;
+        justify-content: space-between;
+        font-size: 0.8rem;
         color: var(--c-mute);
-        font-size: 0.85rem;
     }
-    .table-wrap td:nth-of-type(1)::before { content: "Order ID"; }
-    .table-wrap td:nth-of-type(2)::before { content: "Tanggal"; }
-    .table-wrap td:nth-of-type(3)::before { content: "Item"; }
-    .table-wrap td:nth-of-type(4)::before { content: "Total"; }
-    .table-wrap td:nth-of-type(5)::before { content: "Status"; }
-    .table-wrap td:nth-of-type(6)::before { content: "Aksi"; }
-    
-    .table-wrap td:last-child {
-        margin-top: 12px;
-        padding: 12px 0 0 0 !important;
-        border-top: 1px dashed var(--c-hairline) !important;
-        justify-content: stretch;
+    .mobile-history-total {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--c-primary);
     }
-    .table-wrap td:last-child::before {
-        display: none;
+    .mobile-history-actions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed var(--c-hairline);
     }
-    .table-wrap {
-        margin: 0;
-        padding: 0;
-        overflow-x: visible;
-    }
-    .table-wrap table {
-        min-width: 0;
+    .mobile-history-actions button {
         width: 100%;
-    }
-    
-    .history-actions {
-        flex-direction: column !important;
-        align-items: stretch !important;
-        width: 100%;
-    }
-    .history-actions button, .history-actions form {
-        width: 100%;
-        margin: 0 !important;
-    }
-    .history-actions form button {
-        width: 100%;
+        justify-content: center;
     }
     .email-flex-wrap {
         flex-direction: column !important;
@@ -155,7 +145,7 @@
 @endpush
 
 @section('content')
-<div class="container section" style="margin-bottom: 100px;">
+<div class="container section profile-section-wrap" style="margin-bottom: 100px;">
   <div class="layout-sidebar">
     <!-- Sidebar / Avatar -->
     <div class="card text-center">
@@ -175,13 +165,19 @@
       </div>
       
       @if($user->isAdmin())
+      @php $profileAdminRefundCount = \App\Models\TransactionDetail::where('refund_status', 'requested')->count(); @endphp
       <div class="mt-md">
         <a href="{{ route('admin.dashboard') }}" 
            class="btn" 
-           style="width:100%; border-radius: 0; border: 1px solid var(--c-primary); color: var(--c-primary); background: transparent; transition: all 0.2s;"
-           onmouseover="this.style.background='var(--c-primary)'; this.style.color='#000';"
-           onmouseout="this.style.background='transparent'; this.style.color='var(--c-primary)';">
-          <i class="fa-solid fa-shield-halved"></i> Admin Panel
+           style="width:100%; border-radius: 0; border: 1px solid var(--c-primary); color: var(--c-primary); background: transparent; transition: all 0.2s; justify-content:{{ $profileAdminRefundCount > 0 ? 'space-between' : 'center' }}; padding:0 16px;"
+           onmouseover="this.style.background='var(--c-primary)'; this.style.color='#000'; const b=this.querySelector('.admin-btn-badge'); if(b){b.style.background='rgba(0,0,0,0.2)'; b.style.borderColor='#000'; b.style.color='#000';}"
+           onmouseout="this.style.background='transparent'; this.style.color='var(--c-primary)'; const b=this.querySelector('.admin-btn-badge'); if(b){b.style.background='rgba(118,185,0,0.22)'; b.style.borderColor='rgba(118,185,0,0.65)'; b.style.color='var(--c-primary)';}">
+          <span style="display:inline-flex; align-items:center; gap:8px;">
+            <i class="fa-solid fa-shield-halved"></i> Admin Panel
+          </span>
+          @if($profileAdminRefundCount > 0)
+            <span class="admin-btn-badge" style="display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:9999px; background:rgba(118,185,0,0.22); border:1px solid rgba(118,185,0,0.65); color:var(--c-primary); font-size:11px; font-weight:800; line-height:1;">{{ $profileAdminRefundCount }}</span>
+          @endif
         </a>
       </div>
       @endif
@@ -229,15 +225,30 @@
         <form id="form-password" style="max-width:400px">
           <div class="form-group">
             <label class="form-label">Password Saat Ini</label>
-            <input type="password" id="pw_current" name="current_password" class="form-control" required>
+            <div style="position:relative">
+              <input type="password" id="pw_current" name="current_password" class="form-control" required style="padding-right:40px;">
+              <button type="button" onclick="toggleVisibility('pw_current', this)" aria-label="Tampilkan/Sembunyikan Password Saat Ini" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--c-mute); cursor:pointer;">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label">Password Baru</label>
-            <input type="password" id="pw_new" name="password" class="form-control" required placeholder="Minimal 8 karakter">
+            <div style="position:relative">
+              <input type="password" id="pw_new" name="password" class="form-control" required placeholder="Minimal 8 karakter" style="padding-right:40px;">
+              <button type="button" onclick="toggleVisibility('pw_new', this)" aria-label="Tampilkan/Sembunyikan Password Baru" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--c-mute); cursor:pointer;">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label">Konfirmasi Password Baru</label>
-            <input type="password" id="pw_confirm" name="password_confirmation" class="form-control" required>
+            <div style="position:relative">
+              <input type="password" id="pw_confirm" name="password_confirmation" class="form-control" required style="padding-right:40px;">
+              <button type="button" onclick="toggleVisibility('pw_confirm', this)" aria-label="Tampilkan/Sembunyikan Konfirmasi Password" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--c-mute); cursor:pointer;">
+                <i class="fas fa-eye"></i>
+              </button>
+            </div>
           </div>
           <button type="submit" class="btn btn-primary" id="btn-password">Lanjut & Kirim OTP</button>
         </form>
@@ -286,12 +297,9 @@
       <!-- Tab History -->
       <div id="tab-history" class="tab-content" style="display:none">
         @if($transactions->isEmpty())
-          <p class="text-mute">Belum ada riwayat transaksi.</p>
+          <p class="text-mute">Belum ada riwayat pembelian.</p>
         @else
-          <div class="flex gap-md mb-md" style="justify-content: flex-end;">
-             <button id="btn-cek-status" class="btn btn-outline" onclick="cekStatusMasal()">Cek Status Pending</button>
-          </div>
-          <div class="table-wrap">
+          <div class="table-wrap desktop-history-table">
             <table>
               <thead>
                 <tr>
@@ -307,25 +315,18 @@
                 @foreach($transactions as $t)
                   <tr>
                     <td><strong>{{ $t->order_id }}</strong></td>
-                    <td>{{ $t->created_at->format('d M Y') }}</td>
+                    <td>{{ ($t->paid_at ?? $t->created_at)->format('d M Y') }}</td>
                     <td>{{ $t->details->count() }} Game</td>
                     <td>Rp {{ number_format($t->total_amount, 0, ',', '.') }}</td>
                     <td>
                       <span class="status status-{{ strtolower($t->status) }}" id="status-{{ $t->id }}" data-id="{{ $t->id }}" data-status="{{ strtolower($t->status) }}">
                         {{ strtoupper($t->status) }}
-
                       </span>
                     </td>
                     <td>
                       <div class="flex gap-sm align-center history-actions">
                         <button class="btn btn-outline btn-sm" onclick="showDetail({{ $t->id }})">Detail</button>
-                        @if($t->status === 'pending')
-                          <button type="button" class="btn btn-primary btn-sm" onclick="payWithSnap('{{ $t->payment_token }}')">Bayar</button>
-                          <form action="{{ route('profile.orders.cancel', $t->id) }}" method="POST" onsubmit="return confirmAction(event, this, 'Konfirmasi Pembatalan', 'Apakah Anda yakin ingin membatalkan pesanan ini?');" style="margin:0; display:flex;">
-                            
-                            <button class="btn btn-outline btn-sm" style="border-color:var(--c-error); color:var(--c-error);" onmouseover="this.style.background='var(--c-error)'; this.style.color='#fff';" onmouseout="this.style.background='transparent'; this.style.color='var(--c-error)';">Batal</button>
-                          </form>
-                        @elseif($t->status === 'success' || $t->status === 'paid')
+                        @if($t->status === 'success' || $t->status === 'paid' || $t->status === 'refunded')
                           <button type="button" class="btn btn-outline btn-sm" onclick="openInvoiceModal({{ $t->id }})">Invoice</button>
                         @endif
                       </div>
@@ -334,6 +335,27 @@
                 @endforeach
               </tbody>
             </table>
+          </div>
+
+          <div class="mobile-history-list">
+            @foreach($transactions as $t)
+              <div class="mobile-history-card">
+                <div class="mobile-history-head">
+                  <div class="mobile-history-order">{{ $t->order_id }}</div>
+                  <span class="status status-{{ strtolower($t->status) }}">{{ strtoupper($t->status) }}</span>
+                </div>
+                <div class="mobile-history-meta">
+                  <span><i class="far fa-calendar-alt" style="margin-right:4px;"></i>{{ ($t->paid_at ?? $t->created_at)->format('d M Y') }} &bull; {{ $t->details->count() }} Game</span>
+                  <span class="mobile-history-total">Rp {{ number_format($t->total_amount, 0, ',', '.') }}</span>
+                </div>
+                <div class="mobile-history-actions">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="showDetail({{ $t->id }})">Detail</button>
+                  @if($t->status === 'success' || $t->status === 'paid' || $t->status === 'refunded')
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openInvoiceModal({{ $t->id }})">Invoice</button>
+                  @endif
+                </div>
+              </div>
+            @endforeach
           </div>
         @endif
       </div>
@@ -429,10 +451,37 @@
         </div>
     </div>
 </div>
+
+<!-- Transaction Detail Modal -->
+<div id="modalDetail" class="profile-modal" onclick="if(event.target===this) closeModalDetail()">
+    <div class="modal-box" style="max-width: 560px; max-height: 85vh; overflow-y: auto;">
+        <button class="modal-close" onclick="closeModalDetail()"><i class="fas fa-times"></i></button>
+        <h3 class="t-heading-sm mb-md"><i class="fas fa-receipt text-primary"></i> Detail Transaksi</h3>
+        <div id="detailContent">
+            <p class="text-mute">Loading...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Invoice PIN Modal (Struk Pembayaran Langsung) -->
+<div id="invoiceModal" class="profile-modal" onclick="if(event.target===this) closeModal('invoiceModal')">
+    <div class="modal-box">
+        <button class="modal-close" onclick="closeModal('invoiceModal')"><i class="fas fa-times"></i></button>
+        <h3 class="t-heading-sm mb-sm"><i class="fas fa-lock text-primary"></i> Unduh Struk Pembayaran</h3>
+        <p class="text-mute mb-md" style="font-size:0.85rem">Masukkan 6 digit PIN keamanan akun Anda untuk mengunduh struk pembayaran lengkap transaksi ini.</p>
+        <form id="form-invoice-pin">
+            <input type="hidden" id="invoice_order_id">
+            <div class="form-group">
+                <input type="password" id="invoice_pin" class="form-control text-center" style="font-size:24px; letter-spacing:10px; font-weight:bold" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="••••••" required autocomplete="one-time-code">
+                <p id="profile-invoice-error" style="color:var(--c-error); font-size:0.82rem; margin-top:8px; display:none;"></p>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btn-invoice-submit" style="width:100%">Download Invoice</button>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
-<script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
 <script>
 let otpPendingData = {};
@@ -505,25 +554,6 @@ function requestPinOtp() {
     });
 }
 
-function payWithSnap(tokenStr) {
-    if (!tokenStr) {
-        showToast('error', 'Gagal', 'Token pembayaran tidak ditemukan.');
-        return;
-    }
-    window.snap.pay(tokenStr, {
-      onSuccess: function(result){
-        showToast('success', 'Berhasil', 'Pembayaran berhasil!');
-        setTimeout(() => window.location.reload(), 2000);
-      },
-      onPending: function(result){
-        showToast('info', 'Menunggu', 'Menunggu pembayaran.');
-      },
-      onError: function(result){
-        showToast('error', 'Gagal', 'Pembayaran gagal.');
-      }
-    });
-}
-
 function toggleVisibility(inputId, btn) {
     const input = document.getElementById(inputId);
     if(!input) return;
@@ -539,56 +569,6 @@ function toggleVisibility(inputId, btn) {
         icon.classList.add('fa-eye');
         icon.style.color = 'var(--c-mute)';
     }
-}
-
-function cekStatusMasal() {
-    let pendingIds = [];
-    document.querySelectorAll('[data-status="pending"]').forEach(el => {
-        pendingIds.push(el.dataset.id);
-    });
-
-    if(pendingIds.length === 0) {
-        showToast('info', 'Info', 'Tidak ada transaksi pending.');
-        return;
-    }
-
-    let btn = document.getElementById('btn-cek-status');
-    if(btn) {
-        btn.innerText = 'Mengecek...';
-        btn.disabled = true;
-    }
-
-    fetch('{{ route("profile.orders.check-statuses") }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-        },
-        body: JSON.stringify({ ids: pendingIds })
-    })
-    .then(res => res.json())
-    .then(data => {
-        let reloaded = false;
-        for(let id in data) {
-            if (data[id] !== 'pending') {
-                reloaded = true;
-            }
-        }
-        if(reloaded) {
-            window.location.reload();
-        } else {
-            if(btn) {
-                btn.innerText = 'Cek Status Pending';
-                btn.disabled = false;
-            }
-            showToast('info', 'Info', 'Status belum berubah.');
-        }
-    }).catch(e => {
-        if(btn) {
-            btn.innerText = 'Cek Status Pending';
-            btn.disabled = false;
-        }
-    });
 }
 
 function showDetail(id) {
@@ -616,11 +596,12 @@ function showDetail(id) {
                         <tbody>
             `;
             data.items.forEach(item => {
+                const imgSrc = item.image ? (item.image.startsWith('http') ? item.image : '/storage/' + item.image) : '/img/logo.png';
                 html += `
                     <tr>
                         <td>
                             <div class="flex gap-sm align-center">
-                                <img src="${item.image.startsWith('http') ? item.image : '/storage/' + item.image}" style="width:40px;height:20px;object-fit:cover;border-radius: 0;">
+                                <img src="${imgSrc}" style="width:40px;height:20px;object-fit:cover;border-radius: 0;">
                                 <span>${item.name} ${item.is_refunded ? '<span class="status status-failed" style="padding:2px 4px;font-size:10px;">Refunded</span>' : ''}</span>
                             </div>
                         </td>
@@ -648,6 +629,16 @@ function openInvoiceModal(id) {
     if(im) {
         im.style.cssText='display:flex !important;pointer-events:all !important;';
         document.getElementById('invoice_order_id').value = id;
+        const pinEl = document.getElementById('invoice_pin');
+        const errEl = document.getElementById('profile-invoice-error');
+        if (pinEl) {
+            pinEl.value = '';
+            setTimeout(() => pinEl.focus(), 120);
+        }
+        if (errEl) {
+            errEl.style.display = 'none';
+            errEl.textContent = '';
+        }
     }
 }
 
@@ -892,39 +883,76 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Invoice Form
+    // Invoice Form (Full Transaction Receipt via InvoiceController)
     const finvoice = document.getElementById('form-invoice-pin');
     if(finvoice) {
-        finvoice.addEventListener('submit', function(e) {
+        finvoice.addEventListener('submit', async function(e) {
             e.preventDefault();
             const btn = document.getElementById('btn-invoice-submit');
-            const order_id = document.getElementById('invoice_order_id').value;
-            const pin = document.getElementById('invoice_pin').value;
+            const errEl = document.getElementById('profile-invoice-error');
+            const trxId = document.getElementById('invoice_order_id').value;
+            const pinEl = document.getElementById('invoice_pin');
+            const pin = pinEl.value;
 
+            if (pin.length !== 6 || !/^\d{6}$/.test(pin)) {
+                if (errEl) {
+                    errEl.textContent = 'PIN harus 6 digit angka.';
+                    errEl.style.display = 'block';
+                }
+                return;
+            }
+
+            if (errEl) errEl.style.display = 'none';
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
             btn.disabled = true;
 
-            fetch('/profile/ajax/pin/verify-invoice', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': token},
-                body: JSON.stringify({ order_id: order_id, pin: pin })
-            })
-            .then(r => r.json())
-            .then(data => {
-                btn.innerHTML = 'Download Invoice';
-                btn.disabled = false;
-                
-                if (data.status === 'success') {
+            try {
+                const formData = new FormData();
+                formData.append('pin', pin);
+                formData.append('_token', token);
+
+                const response = await fetch(`/invoice/${trxId}/download`, {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+
+                if (response.ok && (response.headers.get('content-type') || '').includes('application/pdf')) {
+                    const disposition = response.headers.get('content-disposition') || '';
+                    const filenameMatch = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+                    const filename = filenameMatch ? decodeURIComponent(filenameMatch[1]) : `invoice-${trxId}.pdf`;
+
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+
                     closeModal('invoiceModal');
-                    document.getElementById('invoice_pin').value = '';
-                    window.location.href = `/profile/orders/${order_id}/invoice/download?token=${data.download_token}`;
+                    pinEl.value = '';
+                    if (typeof showToast === 'function') showToast('success', 'Berhasil', 'Struk pembayaran berhasil diunduh.');
                 } else {
-                    alert('PIN Salah atau Error.');
+                    const data = await response.json().catch(() => ({}));
+                    if (errEl) {
+                        errEl.textContent = data.message || 'PIN salah atau terjadi kesalahan.';
+                        errEl.style.display = 'block';
+                    }
+                    pinEl.value = '';
+                    pinEl.focus();
                 }
-            }).catch(e => {
+            } catch (err) {
+                if (errEl) {
+                    errEl.textContent = 'Terjadi kesalahan jaringan. Silakan coba lagi.';
+                    errEl.style.display = 'block';
+                }
+            } finally {
                 btn.innerHTML = 'Download Invoice';
                 btn.disabled = false;
-            });
+            }
         });
     }
 

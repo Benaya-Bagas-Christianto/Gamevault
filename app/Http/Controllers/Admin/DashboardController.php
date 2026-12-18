@@ -13,9 +13,11 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        Transaction::expireStalePending();
+
         $totalGames        = Game::count();
         $totalUsers        = User::where('role', 'user')->count();
-        $totalTransactions = Transaction::count();
+        $totalTransactions = Transaction::whereIn('status', ['paid', 'refunded'])->count();
         $totalRevenue      = Transaction::where('status', 'paid')->sum('total_amount');
         $pendingRefunds    = TransactionDetail::where('refund_status', 'requested')->count();
 
@@ -46,6 +48,7 @@ class DashboardController extends Controller
 
         // Recent transactions
         $recentTransactions = Transaction::with('user')
+            ->whereIn('status', ['paid', 'refunded'])
             ->latest()
             ->take(10)
             ->get();

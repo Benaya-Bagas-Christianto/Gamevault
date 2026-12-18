@@ -227,14 +227,15 @@
                         {{-- Remove Link --}}
                         <div class="cart-item-actions" style="display:flex;gap:12px;font-size:0.75rem;color:var(--c-mute);">
                             @if($isBundle)
-                            <button class="remove-bundle-btn" data-game-slug="{{ $game->slug }}" style="background:none;border:none;color:var(--c-mute);text-decoration:none;cursor:pointer;padding:0;transition:color 0.2s;text-decoration:underline;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus</button>
+                            <button type="button" class="remove-bundle-btn" onclick="confirmRemoveCart('{{ $game->slug }}', {{ json_encode($title) }}, true, this)" data-game-slug="{{ $game->slug }}" data-game-title="{{ $title }}" style="background:none;border:none;color:var(--c-mute);text-decoration:none;cursor:pointer;padding:0;transition:color 0.2s;text-decoration:underline;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus</button>
                             @else
-                            <button class="remove-cart-btn" data-game-slug="{{ $game->slug }}" style="background:none;border:none;color:var(--c-mute);text-decoration:none;cursor:pointer;padding:0;transition:color 0.2s;text-decoration:underline;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus</button>
+                            <button type="button" class="remove-cart-btn" onclick="confirmRemoveCart('{{ $game->slug }}', {{ json_encode($title) }}, false, this)" data-game-slug="{{ $game->slug }}" data-game-title="{{ $title }}" style="background:none;border:none;color:var(--c-mute);text-decoration:none;cursor:pointer;padding:0;transition:color 0.2s;text-decoration:underline;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus</button>
                             @endif
                         </div>
                     </div>
                 </div>
-                @endforeach
+            </div>
+            @endforeach
             </div>
 
             {{-- Purchase Progress Bar --}}
@@ -263,7 +264,7 @@
                     <a href="{{ url('/') }}" style="padding:10px 20px;text-decoration:none;font-size:0.9rem;font-weight:600;color:var(--c-body);background:rgba(255,255,255,0.1);border-radius: 0;transition:background 0.2s;" onmouseenter="this.style.background='rgba(255,255,255,0.15)';" onmouseleave="this.style.background='rgba(255,255,255,0.1)';">Lanjut Belanja</a>
                     <button type="button" id="checkout-btn-left" onclick="startCheckout(this)" style="padding:10px 20px;text-decoration:none;font-size:0.9rem;font-weight:700;background:var(--c-primary);color:#000;border:none;border-radius: 0;cursor:pointer;">Lanjut ke Pembayaran</button>
                 </div>
-                <button type="button" onclick="showSweetAlert('Info', 'Fitur hapus semua segera hadir!', 'info')" style="background:none;border:none;color:var(--c-mute);font-size:0.75rem;cursor:pointer;padding:0;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus Semua Item</button>
+                <button type="button" onclick="clearAllCartItems()" style="background:none;border:none;color:var(--c-mute);font-size:0.75rem;cursor:pointer;padding:0;" onmouseenter="this.style.color='var(--c-body)';" onmouseleave="this.style.color='var(--c-mute)';">Hapus Semua Item</button>
             </div>
 
             @if(isset($recommendations) && $recommendations->count() > 0)
@@ -359,18 +360,20 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+window.confirmRemoveCart = function(slug, title, isBundle, btn) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const row = document.querySelector(`.cart-item-row[data-game-slug="${slug}"]`);
+    const summaryItem = document.querySelector(`.summary-item[data-game-slug="${slug}"]`);
+    const targetBtn = btn || document.querySelector(`.remove-cart-btn[data-game-slug="${slug}"], .remove-bundle-btn[data-game-slug="${slug}"]`);
 
-    document.querySelectorAll('.remove-cart-btn, .remove-bundle-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const slug = this.dataset.gameSlug;
-            const isBundle = this.classList.contains('remove-bundle-btn');
-            const row = document.querySelector(`.cart-item-row[data-game-slug="${slug}"]`);
-            const summaryItem = document.querySelector(`.summary-item[data-game-slug="${slug}"]`);
-
-            this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin" style="font-size:0.85rem;"></i>';
+    showDeleteConfirmModal(
+        `Hapus "${title}"?`,
+        'Apakah Anda yakin ingin menghapus item ini dari keranjang belanja?',
+        function() {
+            if (targetBtn) {
+                targetBtn.disabled = true;
+                targetBtn.innerHTML = '<i class="fas fa-spinner fa-spin" style="font-size:0.85rem;"></i>';
+            }
 
             const url = isBundle ? `/cart/${slug}/bundle` : `/cart/${slug}`;
             fetch(url, {
@@ -381,61 +384,84 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success || data.status) {
                     // Animate row out
-                    row.style.transition = 'all 0.35s';
-                    row.style.opacity = '0';
-                    row.style.transform = 'translateX(20px)';
-                    if (summaryItem) { summaryItem.style.display = 'none'; }
+                    if (row) {
+                        const wrapper = row.closest('.cart-item-wrapper') || row;
+                        wrapper.style.transition = 'all 0.35s';
+                        wrapper.style.opacity = '0';
+                        wrapper.style.transform = 'translateX(20px)';
+                        setTimeout(() => {
+                            wrapper.remove();
+                            // Update totals
+                            const newTotal = data.total ?? 0;
+                            const formatted = newTotal === 0 ? 'Rp 0' : 'Rp ' + parseInt(newTotal).toLocaleString('id-ID');
+                            const subEl = document.getElementById('subtotal-display');
+                            const totEl = document.getElementById('total-display');
+                            if (subEl) subEl.textContent = formatted;
+                            if (totEl) totEl.textContent = formatted;
 
-                    setTimeout(() => {
-                        row.remove();
-                        // Update totals
-                        const newTotal = data.total ?? 0;
-                        const formatted = newTotal === 0 ? 'Rp 0' : 'Rp ' + parseInt(newTotal).toLocaleString('id-ID');
-                        const subEl = document.getElementById('subtotal-display');
-                        const totEl = document.getElementById('total-display');
-                        if (subEl) subEl.textContent = formatted;
-                        if (totEl) totEl.textContent = formatted;
-
-                        // Update badge
-                        if (typeof updateBadge === 'function') {
-                            updateBadge('cart-count', data.count);
-                        }
-
-                        // Check if empty
-                        const remaining = document.querySelectorAll('.cart-item-row');
-                        if (!remaining.length) {
-                            // Hide controls & reward bar
-                            document.querySelectorAll('.cart-layout').forEach(el => el.remove());
-                            const container = document.querySelector('[style*="padding-top:40px"]');
-                            if (container) {
-                                container.insertAdjacentHTML('beforeend', `
-                                    <div style="text-align:center;padding:100px 20px;background:var(--c-canvas);border:1px dashed var(--c-hairline-strong);border-radius: 0;">
-                                        <div style="width:96px;height:96px;background:linear-gradient(135deg,var(--c-surface-soft),var(--c-canvas));border-radius: 0;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;">
-                                            <i class="fas fa-shopping-cart" style="font-size:2.5rem;color:var(--c-hairline-strong);"></i>
-                                        </div>
-                                        <h3 style="color:var(--c-ink);margin-bottom:12px;font-weight:700;">Keranjangmu sudah kosong</h3>
-                                        <p style="color:var(--c-body);margin-bottom:32px;font-size:0.95rem;">Jelajahi ribuan game dan temukan yang kamu suka!</p>
-                                        <a href="/" class="btn-primary" style="display:inline-block;padding:12px 32px;text-decoration:none;font-size:1rem;font-weight:700;border-radius: 0;">
-                                            <i class="fas fa-store me-2"></i>Mulai Belanja
-                                        </a>
-                                    </div>`);
+                            // Update badge
+                            if (typeof updateBadge === 'function') {
+                                updateBadge('cart-count', data.count);
                             }
-                        }
-                    }, 350);
 
+                            // Check if empty
+                            const remaining = document.querySelectorAll('.cart-item-row');
+                            if (!remaining.length) {
+                                document.querySelectorAll('.cart-layout').forEach(el => el.remove());
+                                const container = document.querySelector('[style*="padding-top:40px"]');
+                                if (container) {
+                                    container.insertAdjacentHTML('beforeend', `
+                                        <div style="text-align:center;padding:100px 20px;background:var(--c-canvas);border:1px dashed var(--c-hairline-strong);border-radius: 0;">
+                                            <div style="width:96px;height:96px;background:linear-gradient(135deg,var(--c-surface-soft),var(--c-canvas));border-radius: 0;display:flex;align-items:center;justify-content:center;margin:0 auto 24px;">
+                                                <i class="fas fa-shopping-cart" style="font-size:2.5rem;color:var(--c-hairline-strong);"></i>
+                                            </div>
+                                            <h3 style="color:var(--c-ink);margin-bottom:12px;font-weight:700;">Keranjangmu sudah kosong</h3>
+                                            <p style="color:var(--c-body);margin-bottom:32px;font-size:0.95rem;">Jelajahi ribuan game dan temukan yang kamu suka!</p>
+                                            <a href="/" class="btn-primary" style="display:inline-block;padding:12px 32px;text-decoration:none;font-size:1rem;font-weight:700;border-radius: 0;">
+                                                <i class="fas fa-store me-2"></i>Mulai Belanja
+                                            </a>
+                                        </div>`);
+                                }
+                            }
+                        }, 350);
+                    }
+                    if (summaryItem) { summaryItem.style.display = 'none'; }
                     if (typeof showCenterPopup === 'function') showCenterPopup(data.message || 'Item dihapus dari keranjang', true);
-                    updateBulkBar();
+                    if (typeof updateBulkBar === 'function') updateBulkBar();
                 } else {
-                    this.disabled = false;
-                    this.innerHTML = 'Hapus';
+                    if (targetBtn) {
+                        targetBtn.disabled = false;
+                        targetBtn.innerHTML = 'Hapus';
+                    }
                     if (typeof showCenterPopup === 'function') showCenterPopup(data.message || 'Gagal menghapus item', false);
                 }
             })
             .catch(() => {
-                this.disabled = false;
-                this.innerHTML = 'Hapus';
+                if (targetBtn) {
+                    targetBtn.disabled = false;
+                    targetBtn.innerHTML = 'Hapus';
+                }
                 if (typeof showCenterPopup === 'function') showCenterPopup('Terjadi kesalahan', false);
             });
+        }
+    );
+};
+
+window.clearAllCartItems = function() {
+    selectAllItems();
+    bulkDelete();
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    document.querySelectorAll('.remove-cart-btn, .remove-bundle-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const slug = this.dataset.gameSlug;
+            const title = this.dataset.gameTitle || 'game ini';
+            const isBundle = this.classList.contains('remove-bundle-btn');
+            confirmRemoveCart(slug, title, isBundle, this);
         });
     });
 
@@ -444,13 +470,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const checked = document.querySelectorAll('.cart-item-checkbox:checked');
         const bar = document.getElementById('bulk-action-bar');
         const label = document.getElementById('selected-count-label');
-        if (checked.length > 0) {
-            bar.style.display = 'flex';
-            label.textContent = checked.length + ' item dipilih';
-        } else {
-            bar.style.display = 'none';
+        if (bar && label) {
+            if (checked.length > 0) {
+                bar.style.display = 'flex';
+                label.textContent = checked.length + ' item dipilih';
+            } else {
+                bar.style.display = 'none';
+            }
         }
     }
+    window.updateBulkBar = updateBulkBar;
+
     window.onCartCheckboxChange = function(checkbox) {
         const label = checkbox.closest('label');
         const wrapper = checkbox.closest('.cart-item-wrapper');
@@ -465,44 +495,60 @@ document.addEventListener('DOMContentLoaded', function() {
         updateBulkBar();
     };
     window.selectAllItems = function() {
-        document.querySelectorAll('.cart-item-checkbox').forEach(cb => cb.checked = true);
+        document.querySelectorAll('.cart-item-checkbox').forEach(cb => {
+            cb.checked = true;
+            window.onCartCheckboxChange(cb);
+        });
         updateBulkBar();
     };
     window.deselectAll = function() {
-        document.querySelectorAll('.cart-item-checkbox').forEach(cb => cb.checked = false);
+        document.querySelectorAll('.cart-item-checkbox').forEach(cb => {
+            cb.checked = false;
+            window.onCartCheckboxChange(cb);
+        });
         updateBulkBar();
     };
 
     window.bulkDelete = function() {
         const checked = document.querySelectorAll('.cart-item-checkbox:checked');
-        if (!checked.length) return;
-        const slugs = Array.from(checked).map(cb => cb.dataset.slug);
-        const total = slugs.length;
-        let done = 0;
-        slugs.forEach(slug => {
-            const isBundle = document.querySelector(`.remove-bundle-btn[data-game-slug="${slug}"]`) !== null;
-            const url = isBundle ? `/cart/${slug}/bundle` : `/cart/${slug}`;
-            fetch(url, {
-                method: 'DELETE',
-                headers: {'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json'}
-            }).then(r => r.json()).then(data => {
-                const row = document.querySelector(`.cart-item-row[data-game-slug="${slug}"]`);
-                if (row) {
-                    const wrapper = row.closest('.cart-item-wrapper');
-                    const elementToRemove = wrapper ? wrapper : row;
-                    elementToRemove.style.transition = 'all 0.3s';
-                    elementToRemove.style.opacity = '0';
-                    elementToRemove.style.transform = 'translateX(20px)';
-                    setTimeout(() => elementToRemove.remove(), 300);
-                }
-                if (typeof updateBadge === 'function') updateBadge('cart-count', data.count);
-                done++;
-                if (done === total) {
-                    if (typeof showCenterPopup === 'function') showCenterPopup(total + ' item dihapus dari keranjang', true);
-                    updateBulkBar();
-                }
-            });
-        });
+        if (!checked.length) {
+            if (typeof showCenterPopup === 'function') showCenterPopup('Pilih setidaknya satu item untuk dihapus', false);
+            return;
+        }
+        const totalCount = checked.length;
+        showDeleteConfirmModal(
+            `Hapus ${totalCount} Item Terpilih?`,
+            `Apakah Anda yakin ingin menghapus ${totalCount} item terpilih dari keranjang belanja?`,
+            function() {
+                const slugs = Array.from(checked).map(cb => cb.dataset.slug);
+                let done = 0;
+                slugs.forEach(slug => {
+                    const isBundle = document.querySelector(`.remove-bundle-btn[data-game-slug="${slug}"]`) !== null;
+                    const url = isBundle ? `/cart/${slug}/bundle` : `/cart/${slug}`;
+                    fetch(url, {
+                        method: 'DELETE',
+                        headers: {'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json'}
+                    }).then(r => r.json()).then(data => {
+                        const row = document.querySelector(`.cart-item-row[data-game-slug="${slug}"]`);
+                        if (row) {
+                            const wrapper = row.closest('.cart-item-wrapper');
+                            const elementToRemove = wrapper ? wrapper : row;
+                            elementToRemove.style.transition = 'all 0.3s';
+                            elementToRemove.style.opacity = '0';
+                            elementToRemove.style.transform = 'translateX(20px)';
+                            setTimeout(() => elementToRemove.remove(), 300);
+                        }
+                        if (typeof updateBadge === 'function') updateBadge('cart-count', data.count);
+                        done++;
+                        if (done === totalCount) {
+                            if (typeof showCenterPopup === 'function') showCenterPopup(totalCount + ' item dihapus dari keranjang', true);
+                            updateBulkBar();
+                            setTimeout(() => location.reload(), 500);
+                        }
+                    });
+                });
+            }
+        );
     };
 
     window.bulkCheckout = function() {
@@ -550,8 +596,11 @@ function startCheckout(btnElement) {
         btn.innerHTML = '<i class="fas fa-lock me-2"></i>Lanjut ke Pembayaran';
         btn.disabled = false;
 
+        let paymentHandled = false;
+
         window.snap.pay(data.snap_token, {
             onSuccess: function(result) {
+                paymentHandled = true;
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Menyimpan...';
                 
@@ -566,7 +615,14 @@ function startCheckout(btnElement) {
                     body: JSON.stringify({ order_id: data.order_id, payment_type: result.payment_type || 'unknown' })
                 })
                 .then(r => r.json())
-                .then(() => {
+                .then(res => {
+                    if (res && res.success === false) {
+                        if (typeof closeSweetAlert === 'function') closeSweetAlert();
+                        if (typeof showCenterPopup === 'function') showCenterPopup(res.message || 'Pembayaran gagal atau kedaluwarsa.', false);
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-lock me-2"></i>Lanjut ke Pembayaran';
+                        return;
+                    }
                     window.location.href = '{{ route("library.index") }}';
                 })
                 .catch(() => {
@@ -574,12 +630,28 @@ function startCheckout(btnElement) {
                 });
             },
             onPending: function(result) {
-                if (typeof showCenterPopup === 'function') showCenterPopup('Menunggu pembayaran diselesaikan.', true);
+                paymentHandled = true;
+                if (typeof showCenterPopup === 'function') {
+                    showCenterPopup('Menunggu pembayaran diselesaikan dalam 24 jam. Jika lewat 24 jam tidak dibayar, pesanan otomatis batal.', true);
+                }
             },
             onError: function(result) {
+                paymentHandled = true;
+                fetch('{{ route("checkout.cancel-pending") }}', {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ order_id: data.order_id })
+                });
                 if (typeof showCenterPopup === 'function') showCenterPopup('Pembayaran gagal, silakan coba lagi.', false);
             },
             onClose: function() {
+                if (!paymentHandled) {
+                    fetch('{{ route("checkout.cancel-pending") }}', {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ order_id: data.order_id })
+                    });
+                }
                 if (typeof showCenterPopup === 'function') showCenterPopup('Jendela pembayaran ditutup.', false);
             }
         });

@@ -38,10 +38,25 @@ class TransactionDetail extends Model
         return $this->hasOne(Library::class);
     }
 
+    public function isFree(): bool
+    {
+        if ((float) $this->price <= 0) {
+            return true;
+        }
+
+        $transaction = $this->transaction;
+        if ($transaction && ($transaction->payment_type === 'free' || (float) $transaction->total_amount <= 0)) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function canRefund(): bool
     {
         $transaction = $this->transaction;
         if (! $transaction || $transaction->status !== 'paid') return false;
+        if ($this->isFree()) return false;
         if ($this->refund_status !== 'none') return false;
         if (! $transaction->paid_at) return false;
         return $transaction->paid_at->diffInDays(now()) < 14;

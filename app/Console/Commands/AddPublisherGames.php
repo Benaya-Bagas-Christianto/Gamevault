@@ -116,14 +116,7 @@ class AddPublisherGames extends Command
             $desc = str_replace('movie480.webm', 'movie_max.webm', $desc);
             $desc = str_replace('movie480.mp4', 'movie_max.mp4', $desc);
 
-            $releaseDate = null;
-            if (isset($appData['release_date']['date']) && !empty($appData['release_date']['date'])) {
-                try {
-                    $releaseDate = Carbon::parse($appData['release_date']['date'])->format('Y-m-d');
-                } catch (\Exception $e) {
-                    $releaseDate = null;
-                }
-            }
+            $releaseDate = Game::parseSteamReleaseDate($appData['release_date']['date'] ?? null);
 
             $genres = [];
             if (isset($appData['genres'])) {

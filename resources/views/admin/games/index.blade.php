@@ -83,6 +83,9 @@
 @endpush
 
 @section('content')
+@php
+    $listQuery = array_filter(request()->only(['page', 'search', 'status']), fn ($v) => $v !== null && $v !== '');
+@endphp
 
 <div class="page-header">
     <div class="page-header-left">
@@ -206,14 +209,14 @@
                     </td>
                     <td class="action-cell">
                         <div class="action-group" style="justify-content:flex-end; width:100%;">
-                            <a href="{{ route('admin.games.edit', $game->slug) }}"
+                            <a href="{{ route('admin.games.edit', array_merge(['game' => $game->slug], $listQuery)) }}"
                                class="btn-outline btn-sm btn-icon" title="Edit">
                                 <i class="fa-solid fa-pen"></i>
                             </a>
                             <button type="button"
                                 class="btn-danger btn-sm btn-icon"
                                 title="Hapus"
-                                onclick="openDeleteModal('{{ $game->slug }}', '{{ addslashes($game->title) }}')">
+                                onclick="openDeleteModal('{{ $game->slug }}', {{ json_encode($game->title) }})">
                                 <i class="fa-solid fa-trash"></i>
                             </button>
                         </div>
@@ -268,10 +271,10 @@
                 </div>
                 
                 <div style="display:flex; gap:8px; margin-top:4px;">
-                    <a href="{{ route('admin.games.edit', $game->slug) }}" class="btn-primary" style="flex:1; justify-content:center; padding:10px;">
+                    <a href="{{ route('admin.games.edit', array_merge(['game' => $game->slug], $listQuery)) }}" class="btn-primary" style="flex:1; justify-content:center; padding:10px;">
                         <i class="fa-solid fa-pen"></i> Edit
                     </a>
-                    <button type="button" class="btn-danger" style="flex:1; justify-content:center; padding:10px;" onclick="openDeleteModal('{{ $game->slug }}', '{{ addslashes($game->title) }}')">
+                    <button type="button" class="btn-danger" style="flex:1; justify-content:center; padding:10px;" onclick="openDeleteModal('{{ $game->slug }}', {{ json_encode($game->title) }})">
                         <i class="fa-solid fa-trash"></i> Hapus
                     </button>
                 </div>
@@ -337,16 +340,65 @@
                 <i class="fa-solid fa-xmark"></i> Batal
             </button>
             <form id="deleteForm" method="POST"
-                  data-base-action="{{ route('admin.games.destroy', '__ID__') }}"
+                  action=""
+                  data-base-action="/admin/games/__ID__"
                   style="margin:0;">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn-danger">
+                <input type="hidden" name="return_page" value="{{ $listQuery['page'] ?? '' }}">
+                <input type="hidden" name="return_search" value="{{ $listQuery['search'] ?? '' }}">
+                <input type="hidden" name="return_status" value="{{ $listQuery['status'] ?? '' }}">
+                <button type="submit" class="btn-danger" id="btnConfirmDelete">
                     <i class="fa-solid fa-trash"></i> Ya, Hapus
                 </button>
             </form>
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+function openDeleteModal(gameId, gameTitle) {
+    const modal = document.getElementById('deleteModal');
+    const form  = document.getElementById('deleteForm');
+    const title = document.getElementById('deleteModalTitle');
+    if (!modal || !form) return;
+    if (title) title.textContent = `Hapus "${gameTitle}"?`;
+    form.action = '/admin/games/' + encodeURIComponent(gameId);
+    modal.classList.add('open');
+}
+
+function closeDeleteModal() {
+    const modal = document.getElementById('deleteModal');
+    if (modal) {
+        modal.classList.remove('open');
+    }
+}
+
+document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'deleteModal') closeDeleteModal();
+
+    const editLink = e.target.closest('a[href*="/edit"]');
+    if (editLink) {
+        sessionStorage.setItem('admin_games_return_scroll', JSON.stringify({
+            query: window.location.search || '',
+            y: window.scrollY || 0
+        }));
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const raw = sessionStorage.getItem('admin_games_return_scroll');
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && saved.query === (window.location.search || '')) {
+            sessionStorage.removeItem('admin_games_return_scroll');
+            window.scrollTo(0, parseInt(saved.y, 10) || 0);
+        }
+    } catch (e) {}
+});
+</script>
+@endpush
 
 @endsection

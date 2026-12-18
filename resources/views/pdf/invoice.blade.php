@@ -155,6 +155,24 @@
 </head>
 
 <body>
+  @php
+    $isSingleItem = isset($selectedDetail) && $selectedDetail !== null;
+    $invoiceItems = $isSingleItem ? collect([$selectedDetail]) : $transaction->details;
+    $allItemsCount = $transaction->details->count();
+    $detailsSubtotal = (float) $invoiceItems->sum('price');
+    $fullTransactionSubtotal = (float) $transaction->details->sum('price');
+    $transactionDiscount = max(0, $fullTransactionSubtotal - (float) $transaction->total_amount);
+
+    if ($isSingleItem) {
+        $displaySubtotal = $detailsSubtotal;
+        $displayDiscount = 0;
+        $displayTotal = $detailsSubtotal;
+    } else {
+        $displaySubtotal = $fullTransactionSubtotal;
+        $displayDiscount = $transactionDiscount;
+        $displayTotal = (float) $transaction->total_amount;
+    }
+  @endphp
 
   <div class="footer">
     Dokumen ini digenerate secara otomatis oleh GameVault pada {{ now()->format('d M Y, H:i') }} WIB.<br>
@@ -172,8 +190,13 @@
           <div style="font-size:11px;color:rgba(255,255,255,0.6);margin-top:4px;">Platform Game Digital Terpercaya</div>
         </td>
         <td style="text-align:right; vertical-align: middle; border: none; padding: 0;">
-          <div class="invoice-label">Struk Pembelian</div>
+          <div class="invoice-label">{{ $isSingleItem ? 'Struk Pembelian Game' : 'Struk Pembayaran' }}</div>
           <div class="invoice-no">#{{ $transaction->order_id }}</div>
+          @if($isSingleItem && $allItemsCount > 1)
+            <div style="font-size:10px;color:rgba(255,255,255,0.65);margin-top:3px;">1 dari {{ $allItemsCount }} item transaksi</div>
+          @elseif(!$isSingleItem && $allItemsCount > 1)
+            <div style="font-size:10px;color:rgba(255,255,255,0.65);margin-top:3px;">Pembayaran Gabungan ({{ $allItemsCount }} game)</div>
+          @endif
         </td>
       </tr>
     </table>
@@ -220,9 +243,9 @@
         </tr>
       </thead>
       <tbody>
-        @foreach($transaction->details as $i => $detail)
+        @foreach($invoiceItems as $i => $detail)
         <tr>
-          <td>{{ $i + 1 }}</td>
+          <td>{{ $loop->iteration }}</td>
           <td><strong>{{ $detail->game->title }}</strong></td>
           <td>{{ $detail->game->developer ?? '-' }}</td>
           <td style="font-family:monospace;color:#76b900;font-weight:700;font-size:12px">
@@ -244,18 +267,32 @@
       <table>
         <tr>
           <td>Subtotal</td>
-          <td style="text-align:right">Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}</td>
+          <td style="text-align:right">Rp {{ number_format($displaySubtotal, 0, ',', '.') }}</td>
         </tr>
+        @if($displayDiscount > 0)
+        <tr>
+          <td>Diskon Bundle</td>
+          <td style="text-align:right; color:#3f8500;">- Rp {{ number_format($displayDiscount, 0, ',', '.') }}</td>
+        </tr>
+        @endif
         <tr>
           <td>Pajak</td>
           <td style="text-align:right">Rp 0</td>
         </tr>
         <tr class="total">
           <td>TOTAL</td>
-          <td style="text-align:right">Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}</td>
+          <td style="text-align:right">Rp {{ number_format($displayTotal, 0, ',', '.') }}</td>
         </tr>
       </table>
     </div>
+    @if($isSingleItem && $allItemsCount > 1)
+      <div style="clear: both; padding-top: 16px; font-size: 11px; color: #757575;">
+        Catatan: Struk ini hanya menampilkan item <strong>{{ $selectedDetail->game->title }}</strong> dari pembayaran Order #{{ $transaction->order_id }}.
+        @if($transactionDiscount > 0)
+          Pembayaran penuh pada transaksi ini mendapatkan potongan bundle; lihat <em>Struk Pembayaran</em> untuk rincian total transaksi.
+        @endif
+      </div>
+    @endif
   </div>
 
 </body>

@@ -25,9 +25,10 @@ class InvoiceController extends Controller
             ], 400);
         }
 
-        // Validate PIN input
+        // Validate PIN input & optional single-game detail filter
         $request->validate([
-            'pin' => 'required|digits:6',
+            'pin'       => 'required|digits:6',
+            'detail_id' => 'nullable|integer',
         ]);
 
         // Verify PIN matches
@@ -41,9 +42,20 @@ class InvoiceController extends Controller
         // PIN verified, generate PDF
         $transaction->load(['details.game', 'user']);
 
-        $pdf = Pdf::loadView('pdf.invoice', compact('transaction'))
+        $selectedDetail = null;
+        if ($request->filled('detail_id')) {
+            $selectedDetail = $transaction->details->firstWhere('id', (int) $request->input('detail_id'));
+            abort_if(!$selectedDetail, 404, 'Detail game pada transaksi ini tidak ditemukan.');
+
+            $slug = \Illuminate\Support\Str::slug($selectedDetail->game->title ?? 'game');
+            $filename = 'invoice-' . $slug . '-' . $transaction->order_id . '.pdf';
+        } else {
+            $filename = 'invoice-' . $transaction->order_id . '.pdf';
+        }
+
+        $pdf = Pdf::loadView('pdf.invoice', compact('transaction', 'selectedDetail'))
             ->setPaper('A4', 'portrait');
 
-        return $pdf->download('invoice-' . $transaction->order_id . '.pdf');
+        return $pdf->download($filename);
     }
 }

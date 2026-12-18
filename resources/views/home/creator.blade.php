@@ -37,21 +37,21 @@ if (!function_exists('renderGameCard')) {
         $genreHtml = '';
         if(is_array($game->genre)) {
             foreach(array_slice($game->genre, 0, 1) as $g) {
-                $genreHtml .= '<span class="badge" style="background:var(--c-surface-soft);color:var(--c-body);font-size:11px;padding:var(--sp-xxs) var(--sp-sm);border-radius: 0;text-transform:uppercase;font-weight:700;">'.$g.'</span>';
+                $genreHtml .= '<span class="badge creator-card-badge" style="background:var(--c-surface-soft);color:var(--c-body);font-size:11px;padding:var(--sp-xxs) var(--sp-sm);border-radius: 0;text-transform:uppercase;font-weight:700;">'.$g.'</span>';
             }
         }
 
         $avgRating = $game->reviews_count > 0 ? ($game->reviews_avg_rating ?? round($game->reviews->avg('rating'), 1)) : 0;
-        $ratingHtml = '<div style="display:flex;align-items:center;gap:var(--sp-xxs);margin-top:auto;"><i class="fas fa-star" style="color:#fbbf24;font-size:12px;"></i><span style="color:var(--c-body);font-size:12px;font-weight:700;">'.($avgRating ?: 'Baru').'</span></div>';
+        $ratingHtml = '<div class="creator-card-rating" style="display:flex;align-items:center;gap:var(--sp-xxs);margin-top:auto;"><i class="fas fa-star" style="color:#fbbf24;font-size:12px;"></i><span style="color:var(--c-body);font-size:12px;font-weight:700;">'.($avgRating ?: 'Baru').'</span></div>';
 
         $formattedPrice = '';
         if ($game->price == 0) {
-            $formattedPrice = '<span style="color:var(--c-primary);font-size:16px;font-weight:800;">GRATIS</span>';
+            $formattedPrice = '<span class="creator-card-price" style="color:var(--c-primary);font-size:16px;font-weight:800;">GRATIS</span>';
         } else {
             if ($game->discount_percent > 0) {
-                $formattedPrice = '<span style="color:var(--c-mute);font-size:13px;text-decoration:line-through;opacity:0.8;margin-right:var(--sp-sm);white-space:nowrap;">Rp ' . number_format($game->original_price, 0, ',', '.') . '</span>';
+                $formattedPrice = '<span class="creator-card-orig-price" style="color:var(--c-mute);font-size:13px;text-decoration:line-through;opacity:0.8;margin-right:var(--sp-sm);white-space:nowrap;">Rp ' . number_format($game->original_price, 0, ',', '.') . '</span>';
             }
-            $formattedPrice .= '<span style="color:var(--c-ink);font-size:16px;font-weight:700;white-space:nowrap;">Rp ' . number_format($game->price, 0, ',', '.') . '</span>';
+            $formattedPrice .= '<span class="creator-card-price" style="color:var(--c-ink);font-size:16px;font-weight:700;white-space:nowrap;">Rp ' . number_format($game->price, 0, ',', '.') . '</span>';
         }
 
         return '
@@ -59,16 +59,16 @@ if (!function_exists('renderGameCard')) {
             <a href="'.route('game.show', $game->slug).'" style="display:block;position:relative;overflow:hidden;aspect-ratio:460/215;">
                 '.$statusHtml.$rankHtml.$badge.$img.'
             </a>
-            <div style="padding:var(--sp-xl);flex:1;display:flex;flex-direction:column;">
+            <div class="creator-card-body" style="padding:var(--sp-xl);flex:1;display:flex;flex-direction:column;">
                 <div style="display:flex;flex-wrap:wrap;gap:var(--sp-xxs);margin-bottom:var(--sp-sm);">
                     '.$genreHtml.'
                 </div>
-                <div style="color:var(--c-ink);font-weight:700;font-size:16px;margin-bottom:var(--sp-xs);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                <div class="creator-card-title" style="color:var(--c-ink);font-weight:700;font-size:16px;margin-bottom:var(--sp-xs);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
                     <a href="'.route('game.show', $game->slug).'" style="color:inherit;text-decoration:none;"  >'.$game->title.'</a>
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;gap:var(--sp-md);">
+                <div class="creator-card-footer" style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;gap:var(--sp-md);">
                     '.$ratingHtml.'
-                    <div style="display:flex;align-items:center;">
+                    <div class="creator-card-price-wrap" style="display:flex;align-items:center;flex-wrap:wrap;">
                         '.$formattedPrice.'
                     </div>
                 </div>
@@ -158,6 +158,72 @@ if (!function_exists('renderGameCard')) {
         border-bottom-color: var(--c-primary);
         background: rgba(255,255,255,0.05);
     }
+    .creator-games-grid .slider-item {
+        width: 100% !important;
+        flex: none !important;
+    }
+    @media (max-width: 768px) {
+        .creator-banner {
+            padding: 24px 0;
+            margin-bottom: 16px;
+        }
+        .creator-banner-content {
+            gap: 14px;
+        }
+        .creator-logo {
+            width: 64px;
+            height: 64px;
+            flex-shrink: 0;
+        }
+        .creator-logo i {
+            font-size: 1.75rem;
+        }
+        .creator-title {
+            font-size: 1.35rem;
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+        .creator-subtitle {
+            font-size: 0.78rem;
+        }
+        .creator-nav {
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+        .creator-nav-item {
+            padding: 12px 16px;
+            white-space: nowrap;
+            font-size: 0.78rem;
+        }
+        .creator-games-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 10px !important;
+        }
+        .creator-card-body {
+            padding: 10px 10px 12px !important;
+        }
+        .creator-card-badge {
+            font-size: 9.5px !important;
+            padding: 2px 6px !important;
+        }
+        .creator-card-title {
+            font-size: 13px !important;
+            line-height: 1.3 !important;
+            margin-bottom: 6px !important;
+        }
+        .creator-card-footer {
+            flex-direction: column;
+            align-items: flex-start !important;
+            gap: 6px !important;
+        }
+        .creator-card-orig-price {
+            font-size: 10px !important;
+            margin-right: 4px !important;
+        }
+        .creator-card-price {
+            font-size: 13px !important;
+        }
+    }
 </style>
 
 <div class="creator-banner">
@@ -196,7 +262,7 @@ if (!function_exists('renderGameCard')) {
                 <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--c-ink); margin-bottom: 20px; text-transform: uppercase;">
                     Featured Releases
                 </h3>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;">
+                <div class="creator-games-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;">
                     @foreach($featuredGames as $idx => $game)
                         {!! renderGameCard($game, null, $ownedIds, $cartIds, $wishlistIds) !!}
                     @endforeach
@@ -209,7 +275,7 @@ if (!function_exists('renderGameCard')) {
                 <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--c-ink); margin-bottom: 20px; text-transform: uppercase;">
                     More from {{ $name }}
                 </h3>
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;">
+                <div class="creator-games-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;">
                     @foreach($otherGames as $idx => $game)
                         {!! renderGameCard($game, null, $ownedIds, $cartIds, $wishlistIds) !!}
                     @endforeach

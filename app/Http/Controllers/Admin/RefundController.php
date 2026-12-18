@@ -29,8 +29,12 @@ class RefundController extends Controller
 
     public function approve(TransactionDetail $detail)
     {
+        if ($detail->isFree()) {
+            return back()->with('error', 'Game gratis tidak dapat di-refund.');
+        }
+
         if ($detail->refund_status !== 'requested') {
-            return back()->with('error', 'Status refund tidak valid.');
+            return back()->with('error', 'Permintaan refund ini sudah diproses sebelumnya (status: ' . $detail->refund_status . ').');
         }
 
         $detail->update([
@@ -64,7 +68,7 @@ class RefundController extends Controller
     public function reject(Request $request, TransactionDetail $detail)
     {
         if ($detail->refund_status !== 'requested') {
-            return back()->with('error', 'Status refund tidak valid.');
+            return back()->with('error', 'Permintaan refund ini sudah diproses sebelumnya (status: ' . $detail->refund_status . ').');
         }
 
         $detail->update([

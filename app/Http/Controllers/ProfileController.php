@@ -18,8 +18,14 @@ class ProfileController extends Controller
 {
     public function index()
     {
+        \App\Models\Transaction::expireStalePending();
+
         $user         = Auth::user();
-        $transactions = $user->transactions()->with('details.game')->latest()->get();
+        $transactions = $user->transactions()
+            ->whereIn('status', ['paid', 'refunded'])
+            ->with('details.game')
+            ->latest()
+            ->get();
         return view('profile.index', compact('user', 'transactions'));
     }
 
@@ -94,7 +100,7 @@ class ProfileController extends Controller
         \App\Models\OtpCode::create([
             'user_id' => $user->id, 'email' => $user->email, 'code' => $code, 'type' => 'update_password', 'expires_at' => now()->addMinutes(5)
         ]);
-        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email)); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
+        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email, 'update_password')); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
         
         return response()->json(['status' => 'success', 'message' => 'OTP berhasil dikirim ke email Anda.']);
     }
@@ -138,7 +144,7 @@ class ProfileController extends Controller
         \App\Models\OtpCode::create([
             'user_id' => $user->id, 'email' => $user->email, 'code' => $code, 'type' => 'update_pin', 'expires_at' => now()->addMinutes(5)
         ]);
-        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email)); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
+        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email, 'update_pin')); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
         
         return response()->json(['status' => 'success', 'message' => 'OTP berhasil dikirim.']);
     }
@@ -178,7 +184,7 @@ class ProfileController extends Controller
         \App\Models\OtpCode::create([
             'user_id' => $user->id, 'email' => $user->email, 'code' => $code, 'type' => 'update_email', 'expires_at' => now()->addMinutes(5)
         ]);
-        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email)); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP ke email lama.']); }
+        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email, 'update_email')); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP ke email lama.']); }
         
         return response()->json(['status' => 'success', 'message' => 'OTP berhasil dikirim ke email lama Anda.']);
     }
@@ -197,11 +203,48 @@ class ProfileController extends Controller
         $otp->update(['used_at' => now()]);
         
         $old_email = $user->email;
-        $user->update(['email' => $request->new_email, 'email_changed_at' => now()]);
-        
-        try { \Illuminate\Support\Facades\Mail::to($request->new_email)->send(new \App\Mail\SecurityNotificationMail('Berhasil Ganti Email', 'Email akun GameVault Anda telah berhasil diubah ke email ini.')); } catch (\Exception $e) {}
+        $new_email = $request->new_email;
+        $user->update(['email' => $new_email, 'email_changed_at' => now()]);
+
+        $maskedOld = $this->maskEmail($old_email);
+        $maskedNew = $this->maskEmail($new_email);
+
+        try {
+            \Illuminate\Support\Facades\Mail::to($new_email)->send(
+                new \App\Mail\SecurityNotificationMail(
+                    'Berhasil Ganti Email',
+                    "Email akun GameVault Anda telah berhasil diubah dari {$maskedOld} ke {$maskedNew}."
+                )
+            );
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to send email-change notice to new email: ' . $e->getMessage());
+        }
+
+        try {
+            \Illuminate\Support\Facades\Mail::to($old_email)->send(
+                new \App\Mail\SecurityNotificationMail(
+                    'Pemberitahuan Perubahan Email',
+                    "Email akun GameVault Anda ({$maskedOld}) telah diubah ke {$maskedNew}."
+                )
+            );
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to send email-change notice to old email: ' . $e->getMessage());
+        }
         
         return response()->json(['status' => 'success', 'message' => 'Email berhasil diubah.']);
+    }
+
+    private function maskEmail(string $email): string
+    {
+        if (!str_contains($email, '@')) {
+            return '***';
+        }
+
+        [$local, $domain] = explode('@', $email, 2);
+        $len = mb_strlen($local);
+        $visibleLen = $len <= 2 ? 1 : 2;
+
+        return mb_substr($local, 0, $visibleLen) . '***@' . $domain;
     }
     
     // --- AJAX FORGOT PIN METHODS ---
@@ -213,7 +256,7 @@ class ProfileController extends Controller
         \App\Models\OtpCode::create([
             'user_id' => $user->id, 'email' => $user->email, 'code' => $code, 'type' => 'forgot_pin', 'expires_at' => now()->addMinutes(5)
         ]);
-        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email)); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
+        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\OtpMail($code, $user->email, 'forgot_pin')); } catch (\Exception $e) { return response()->json(['status' => 'error', 'message' => 'Gagal mengirim OTP.']); }
         return response()->json(['status' => 'success', 'message' => 'OTP berhasil dikirim ke email Anda.']);
     }
 
@@ -239,7 +282,7 @@ class ProfileController extends Controller
         $user->update(['pin' => \Illuminate\Support\Facades\Hash::make($request->new_pin)]);
         session()->forget('forgot_pin_verified');
         
-        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\SecurityNotificationMail('Perubahan PIN', 'PIN Transaksi akun Anda baru saja diatur ulang (Reset).')); } catch (\Exception $e) {}
+        try { \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\SecurityNotificationMail('Reset PIN', 'PIN Transaksi akun Anda baru saja diatur ulang (Reset).')); } catch (\Exception $e) {}
         
         return response()->json(['status' => 'success', 'message' => 'PIN berhasil diatur ulang!']);
     }
@@ -249,8 +292,8 @@ class ProfileController extends Controller
 
         $pending_ids = \App\Models\Transaction::whereIn('id', $ids)->where('status', 'pending')->pluck('id');
         if (count($pending_ids) > 0) {
-            \Midtrans\Config::$serverKey = 'Mid-server-tADVX9-15wfmU2wUv60szXql'; // Ganti dari ENV later
-            \Midtrans\Config::$isProduction = false;
+            \Midtrans\Config::$serverKey = config('services.midtrans.server_key');
+            \Midtrans\Config::$isProduction = (bool) config('services.midtrans.is_production', false);
             
             foreach ($pending_ids as $id) {
                 try {

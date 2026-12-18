@@ -7,18 +7,36 @@
 {{-- Breadcrumb --}}
 <div style="background:var(--c-surface-dark);border-bottom:1px solid var(--c-hairline);padding:12px 0;">
     <div class="container">
-        <nav style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--c-mute);">
-            <a href="{{ url('/') }}" style="color:var(--c-primary);text-decoration:none;">Home</a>
-            <i class="fas fa-chevron-right" style="font-size:0.65rem;"></i>
-            <a href="{{ url('/') }}" style="color:var(--c-primary);text-decoration:none;">Toko</a>
-            <i class="fas fa-chevron-right" style="font-size:0.65rem;"></i>
+        <nav class="game-detail-breadcrumb" style="display:flex;align-items:center;gap:8px;font-size:0.85rem;color:var(--c-mute);">
+            <a href="{{ url('/') }}" style="color:var(--c-primary);text-decoration:none;flex-shrink:0;">Home</a>
+            <i class="fas fa-chevron-right" style="font-size:0.65rem;flex-shrink:0;"></i>
+            <a id="game-breadcrumb-parent" href="{{ $breadcrumbParent['url'] ?? route('store') }}" style="color:var(--c-primary);text-decoration:none;flex-shrink:0;">{{ $breadcrumbParent['label'] ?? 'Toko' }}</a>
+            <i class="fas fa-chevron-right" style="font-size:0.65rem;flex-shrink:0;"></i>
             <span style="color:var(--c-body);">{{ $game->title }}</span>
         </nav>
+        @if(($breadcrumbParent['source'] ?? 'default') === 'default')
+        <script>
+            (function() {
+                try {
+                    const lastBrowse = sessionStorage.getItem('last_browse_page');
+                    const el = document.getElementById('game-breadcrumb-parent');
+                    if (!el || !lastBrowse) return;
+                    if (lastBrowse === '/categories' || lastBrowse.startsWith('/categories?')) {
+                        el.textContent = 'Kategori';
+                        el.href = lastBrowse;
+                    } else if (lastBrowse === '/store' || lastBrowse.startsWith('/store?')) {
+                        el.textContent = 'Toko';
+                        el.href = lastBrowse;
+                    }
+                } catch (err) {}
+            })();
+        </script>
+        @endif
     </div>
 </div>
 
 {{-- ==================== GAME DETAIL ==================== --}}
-<div class="container" style="padding-top:48px;padding-bottom:64px;">
+<div class="container game-detail-container" style="padding-top:48px;padding-bottom:64px;">
 
     <style>
         .media-player-container {
@@ -208,6 +226,34 @@
             background: var(--c-primary);
             color: #000;
             text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .game-detail-container {
+                padding-top: 20px !important;
+                padding-bottom: 32px !important;
+            }
+            .game-detail-breadcrumb {
+                font-size: 0.78rem !important;
+                overflow: hidden;
+                white-space: nowrap;
+            }
+            .game-detail-breadcrumb span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .game-header-grid {
+                margin-bottom: 24px !important;
+                gap: 20px !important;
+            }
+            .media-thumb {
+                flex: 0 0 92px;
+            }
+            .steam-description {
+                padding: 18px 16px !important;
+                margin-bottom: 20px !important;
+            }
         }
 
         @media (max-width: 600px) {

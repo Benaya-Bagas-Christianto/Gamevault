@@ -128,13 +128,7 @@ class AddFranchiseGames extends Command
             $desc = $appData['detailed_description'] ?? ($appData['short_description'] ?? 'No description.');
 
             // Release date
-            $releaseDate = now();
-            if (isset($appData['release_date']['date']) && !empty($appData['release_date']['date'])) {
-                try {
-                    $releaseDate = Carbon::parse($appData['release_date']['date'])->format('Y-m-d');
-                } catch (\Exception $e) {
-                }
-            }
+            $releaseDate = Game::parseSteamReleaseDate($appData['release_date']['date'] ?? null);
 
             // PC Requirements
             $pcRequirements = $appData['pc_requirements'] ?? null;

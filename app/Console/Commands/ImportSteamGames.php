@@ -88,14 +88,7 @@ class ImportSteamGames extends Command
                 }
             }
 
-            $releaseDate = null;
-            if (isset($gameData['release_date']) && !$gameData['release_date']['coming_soon']) {
-                try {
-                    $releaseDate = Carbon::parse($gameData['release_date']['date'])->format('Y-m-d');
-                } catch (\Exception $e) {
-                    $releaseDate = null;
-                }
-            }
+            $releaseDate = Game::parseSteamReleaseDate($gameData['release_date']['date'] ?? null);
 
             $coverPath = null;
             if (isset($gameData['header_image'])) {

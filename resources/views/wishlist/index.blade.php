@@ -602,7 +602,7 @@
                         <div style="font-size:0.75rem;color:var(--c-mute);display:flex;align-items:center;justify-content:space-between;width:100%;">
                             <span class="added-on-text">Ditambah {{ \Carbon\Carbon::parse($game->pivot->created_at ?? now())->format('d/m/Y') }}</span>
                             <div class="remove-wishlist-btn-wrapper">
-                                <button class="remove-wishlist-btn" data-game-slug="{{ $game->slug }}" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--c-mute);padding:4px 8px;border-radius:0;cursor:pointer;font-size:0.75rem;display:flex;align-items:center;gap:4px;transition:background 0.2s;" onmouseenter="this.style.background='rgba(255,255,255,0.1)';" onmouseleave="this.style.background='rgba(255,255,255,0.05)';">
+                                <button type="button" class="remove-wishlist-btn" onclick="confirmRemoveWishlist('{{ $game->slug }}', {{ json_encode($game->title) }}, this)" data-game-slug="{{ $game->slug }}" data-game-title="{{ $game->title }}" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--c-mute);padding:4px 8px;border-radius:0;cursor:pointer;font-size:0.75rem;display:flex;align-items:center;gap:4px;transition:background 0.2s;" onmouseenter="this.style.background='rgba(255,255,255,0.1)';" onmouseleave="this.style.background='rgba(255,255,255,0.05)';">
                                     <span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>
                                 </button>
                             </div>
@@ -649,18 +649,19 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+window.confirmRemoveWishlist = function(slug, title, btn) {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const targetBtn = btn || document.querySelector(`.remove-wishlist-btn[data-game-slug="${slug}"]`);
+    const card = targetBtn ? targetBtn.closest('.wishlist-row') : document.querySelector(`.wishlist-row[data-game-slug="${slug}"]`);
 
-    // ── Hapus dari Wishlist ──────────────────────────────────────────
-    document.querySelectorAll('.remove-wishlist-btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const slug = this.dataset.gameSlug;
-            const card = this.closest('.wishlist-row');
-
-            this.disabled = true;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    showDeleteConfirmModal(
+        `Hapus "${title}"?`,
+        'Apakah Anda yakin ingin menghapus game ini dari wishlist?',
+        function() {
+            if (targetBtn) {
+                targetBtn.disabled = true;
+                targetBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            }
 
             fetch(`/wishlist/${slug}`, {
                 method: 'POST',
@@ -670,23 +671,47 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(r => r.json())
             .then(data => {
                 if (data.success && !data.in_wishlist) {
-                    removeCard(card, data.count, 'wishlist-count');
+                    if (typeof removeCard === 'function' && card) {
+                        removeCard(card, data.count, 'wishlist-count');
+                    } else if (card) {
+                        card.remove();
+                    }
                     if (typeof showCenterPopup==='function') showCenterPopup('Dihapus dari wishlist', true);
                     else if (typeof showToast==='function') showToast('Dihapus dari wishlist', 'success');
                 } else if (data.in_wishlist) {
-                    this.disabled = false;
-                    this.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                    if (targetBtn) {
+                        targetBtn.disabled = false;
+                        targetBtn.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                    }
                 } else {
-                    this.disabled = false;
-                    this.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                    if (targetBtn) {
+                        targetBtn.disabled = false;
+                        targetBtn.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                    }
                     if (typeof showCenterPopup==='function') showCenterPopup(data.error || 'Gagal menghapus', false);
                 }
             })
             .catch(() => {
-                this.disabled = false;
-                this.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                if (targetBtn) {
+                    targetBtn.disabled = false;
+                    targetBtn.innerHTML = '<span class="icon-remove" style="color:var(--c-primary);">✕</span> <span class="text-remove">Hapus</span>';
+                }
                 if (typeof showCenterPopup==='function') showCenterPopup('Terjadi kesalahan', false);
             });
+        }
+    );
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+    // ── Hapus dari Wishlist ──────────────────────────────────────────
+    document.querySelectorAll('.remove-wishlist-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const slug = this.dataset.gameSlug;
+            const title = this.dataset.gameTitle || 'game ini';
+            confirmRemoveWishlist(slug, title, this);
         });
     });
 
@@ -824,23 +849,29 @@ document.addEventListener('DOMContentLoaded', function() {
     window.wishlistBulkRemove = function() {
         const checked = document.querySelectorAll('.wishlist-item-checkbox:checked');
         if (!checked.length) return;
-        const total = checked.length;
-        let done = 0;
-        checked.forEach(cb => {
-            const slug = cb.dataset.slug;
-            fetch(`/wishlist/${slug}`, {
-                method: 'POST',
-                headers: {'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json'}
-            }).then(r => r.json()).then(data => {
-                const row = document.querySelector(`.wishlist-row[data-game-slug="${slug}"]`);
-                if (row) removeCard(row, data.count, 'wishlist-count');
-                done++;
-                if (done === total) {
-                    if (typeof showToast === 'function') showToast(total + ' game dihapus dari wishlist', 'success');
-                    wishlistUpdateBulkBar();
-                }
-            });
-        });
+        showDeleteConfirmModal(
+            'Hapus dari Wishlist?',
+            `Apakah kamu yakin ingin menghapus ${checked.length} game terpilih dari wishlist?`,
+            function() {
+                const total = checked.length;
+                let done = 0;
+                checked.forEach(cb => {
+                    const slug = cb.dataset.slug;
+                    fetch(`/wishlist/${slug}`, {
+                        method: 'POST',
+                        headers: {'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json'}
+                    }).then(r => r.json()).then(data => {
+                        const row = document.querySelector(`.wishlist-row[data-game-slug="${slug}"]`);
+                        if (row) removeCard(row, data.count, 'wishlist-count');
+                        done++;
+                        if (done === total) {
+                            if (typeof showToast === 'function') showToast(total + ' game dihapus dari wishlist', 'success');
+                            wishlistUpdateBulkBar();
+                        }
+                    });
+                });
+            }
+        );
     };
 
     window.wishlistBulkAddCart = function() {

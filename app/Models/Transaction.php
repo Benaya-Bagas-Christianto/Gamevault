@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
+    public const PAYMENT_EXPIRY_HOURS = 24;
+
     protected $fillable = [
         'user_id',
         'order_id',
@@ -34,6 +36,34 @@ class Transaction extends Model
     public function isPaid(): bool
     {
         return $this->status === 'paid';
+    }
+
+    public function expiresAt(): ?\Illuminate\Support\Carbon
+    {
+        return $this->created_at ? $this->created_at->copy()->addHours(self::PAYMENT_EXPIRY_HOURS) : null;
+    }
+
+    public function isExpired(): bool
+    {
+        if ($this->status === 'expired') {
+            return true;
+        }
+
+        if ($this->status === 'pending' && $this->created_at) {
+            return $this->created_at->copy()->addHours(self::PAYMENT_EXPIRY_HOURS)->isPast();
+        }
+
+        return false;
+    }
+
+    /**
+     * Mark all unpaid pending transactions older than 24 hours as expired.
+     */
+    public static function expireStalePending(): int
+    {
+        return static::where('status', 'pending')
+            ->where('created_at', '<=', now()->subHours(self::PAYMENT_EXPIRY_HOURS))
+            ->update(['status' => 'expired']);
     }
 
     public function getSnapUrlAttribute()

@@ -128,7 +128,7 @@ class HomeController extends Controller
 
         $games = $query->paginate($perPage)->onEachSide($isMobile ? 1 : 3)->withQueryString();
 
-        $allGenres = Game::active()->pluck('genre')->flatten()->unique()->sort()->values();
+        $allGenres = $this->getAvailableGenres();
 
         $wishlistIds = Auth::check()
             ? Auth::user()->wishlistedGames()->pluck('games.id')->toArray()
@@ -188,7 +188,7 @@ class HomeController extends Controller
 
         $games = $query->paginate($perPage)->onEachSide($isMobile ? 1 : 3)->withQueryString();
 
-        $allGenres = Game::active()->pluck('genre')->flatten()->unique()->sort()->values();
+        $allGenres = $this->getAvailableGenres();
 
         $wishlistIds = Auth::check()
             ? Auth::user()->wishlistedGames()->pluck('games.id')->toArray()
@@ -284,6 +284,23 @@ class HomeController extends Controller
         $otherGames = $games->skip(2);
 
         return view('home.creator', compact('name', 'games', 'featuredGames', 'otherGames', 'wishlistIds', 'cartIds', 'ownedIds', 'isPublisher'));
+    }
+
+    /**
+     * Get unique genres present on active base games (excluding mature descriptor tags).
+     */
+    private function getAvailableGenres()
+    {
+        $excluded = ['Ketelanjangan', 'Konten Seksual', 'Nudity', 'Sexual Content'];
+
+        return Game::active()
+            ->where('type', 'game')
+            ->pluck('genre')
+            ->flatten()
+            ->reject(fn ($genre) => empty($genre) || in_array($genre, $excluded, true))
+            ->unique()
+            ->sort()
+            ->values();
     }
 
     private function getFuzzyMatchingIds($search)

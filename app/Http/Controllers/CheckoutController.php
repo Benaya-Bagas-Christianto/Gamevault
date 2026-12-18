@@ -70,6 +70,8 @@ class CheckoutController extends Controller
      */
     public function getToken(Request $request)
     {
+        Transaction::expireStalePending();
+
         $user      = Auth::user();
         $cartItems = $user->cartGames()->active()->get();
 
@@ -124,7 +126,7 @@ class CheckoutController extends Controller
             ]);
         }
 
-        // Build Midtrans payload
+        // Build Midtrans payload (getToken) with 24-hour expiry
         $params = [
             'transaction_details' => [
                 'order_id'     => $orderId,
@@ -135,6 +137,11 @@ class CheckoutController extends Controller
                 'email'      => $user->email,
             ],
             'item_details' => $itemDetails,
+            'expiry' => [
+                'start_time' => now()->format('Y-m-d H:i:s O'),
+                'unit'       => 'hour',
+                'duration'   => Transaction::PAYMENT_EXPIRY_HOURS,
+            ],
         ];
 
         try {
@@ -158,6 +165,8 @@ class CheckoutController extends Controller
      */
     public function finalize(Request $request)
     {
+        Transaction::expireStalePending();
+
         $orderId = $request->input('order_id');
         $transaction = Transaction::where('order_id', $orderId)
             ->where('user_id', Auth::id())
@@ -166,6 +175,16 @@ class CheckoutController extends Controller
         if ($transaction->status === 'paid') {
             $request->session()->flash('success', 'Pembayaran berhasil! Game telah ditambahkan ke library Anda.');
             return response()->json(['success' => true, 'message' => 'Sudah diproses.']);
+        }
+
+        if ($transaction->isExpired()) {
+            if ($transaction->status === 'pending') {
+                $transaction->update(['status' => 'expired']);
+            }
+            return response()->json([
+                'success' => false,
+                'message' => 'Batas waktu pembayaran 24 jam telah berakhir. Pesanan dibatalkan dan game tidak terbeli.',
+            ], 422);
         }
 
         // Verify status with Midtrans API directly before trusting the frontend
@@ -192,6 +211,8 @@ class CheckoutController extends Controller
 
     public function process(Request $request)
     {
+        Transaction::expireStalePending();
+
         $user      = Auth::user();
         $cartItems = $user->cartGames()->active()->get();
 
@@ -242,7 +263,7 @@ class CheckoutController extends Controller
             return redirect()->route('library.index')->with('success', 'Game gratis berhasil diklaim!');
         }
 
-        // Build Midtrans payload
+        // Build Midtrans payload (process) with 24-hour expiry
         $params = [
             'transaction_details' => [
                 'order_id'     => $orderId,
@@ -253,6 +274,11 @@ class CheckoutController extends Controller
                 'email'      => $user->email,
             ],
             'item_details' => $itemDetails,
+            'expiry' => [
+                'start_time' => now()->format('Y-m-d H:i:s O'),
+                'unit'       => 'hour',
+                'duration'   => Transaction::PAYMENT_EXPIRY_HOURS,
+            ],
         ];
 
         try {
@@ -268,11 +294,35 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Remove unused pending checkout if user closes payment popup without picking a payment method
+     */
+    public function cancelPending(Request $request)
+    {
+        $orderId = $request->input('order_id');
+        if (! $orderId) {
+            return response()->json(['success' => false], 400);
+        }
+
+        $transaction = Transaction::where('order_id', $orderId)
+            ->where('user_id', Auth::id())
+            ->where('status', 'pending')
+            ->first();
+
+        if ($transaction) {
+            $transaction->delete();
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * Midtrans webhook callback
      */
     public function callback(Request $request)
     {
         try {
+            Transaction::expireStalePending();
+
             $notification = new Notification();
 
             $orderId           = $notification->order_id;
@@ -294,13 +344,20 @@ class CheckoutController extends Controller
 
             $transaction = Transaction::where('order_id', $orderId)->firstOrFail();
 
+            if ($transaction->isExpired() || $transactionStatus === 'expire') {
+                if ($transaction->status !== 'paid') {
+                    $transaction->update(['status' => 'expired']);
+                }
+                return response()->json(['message' => 'Expired']);
+            }
+
             if ($transactionStatus === 'capture' || $transactionStatus === 'settlement') {
                 if ($fraudStatus === 'accept') {
                     $this->markPaid($transaction, $paymentType);
                 }
             } elseif ($transactionStatus === 'pending') {
                 $transaction->update(['status' => 'pending']);
-            } elseif (in_array($transactionStatus, ['deny', 'expire', 'cancel', 'failure'])) {
+            } elseif (in_array($transactionStatus, ['deny', 'cancel', 'failure'])) {
                 $transaction->update(['status' => 'failed']);
             }
 

@@ -49,7 +49,7 @@
                         <table width="100%" cellpadding="0" cellspacing="0" border="0">
                             <tr>
                                 <td style="font-size:13px; color:#555568; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Nominal Refund</td>
-                                <td style="font-size:20px; color:#76b900; font-weight:800; text-align:right;">Rp {{ number_format($detail->harga_saat_beli, 0, ',', '.') }}</td>
+                                <td style="font-size:20px; color:#76b900; font-weight:800; text-align:right;">Rp {{ number_format($detail->price ?? 0, 0, ',', '.') }}</td>
                             </tr>
                         </table>
                     </td>

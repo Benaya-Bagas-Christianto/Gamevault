@@ -1,5 +1,5 @@
 @extends('emails.layout')
-@section('title', 'Kode OTP GameVault')
+@section('title', ($headline ?? 'Kode OTP GameVault') . ' — GameVault')
 @section('content')
 
 <!-- Title Row -->
@@ -7,7 +7,7 @@
 <tr>
     <td>
         <p style="margin:0 0 4px 0; font-size:12px; font-weight:700; color:#76b900; text-transform:uppercase; letter-spacing:2px;">Keamanan Akun</p>
-        <h1 style="margin:0; font-size:28px; font-weight:800; color:#ffffff; line-height:1.2;">Kode OTP Anda</h1>
+        <h1 style="margin:0; font-size:28px; font-weight:800; color:#ffffff; line-height:1.2;">{{ $headline ?? 'Kode OTP Anda' }}</h1>
     </td>
 </tr>
 </table>
@@ -15,7 +15,7 @@
 <!-- Greeting -->
 <p style="margin:0 0 16px 0; font-size:16px; color:#b0b0c0; line-height:1.6;">Halo,</p>
 <p style="margin:0 0 36px 0; font-size:16px; color:#b0b0c0; line-height:1.6;">
-    Anda telah meminta kode OTP untuk keperluan keamanan di akun <strong style="color:#ffffff;">GameVault</strong> Anda. Gunakan kode di bawah ini untuk melanjutkan proses verifikasi.
+    Anda telah meminta kode OTP untuk proses <strong style="color:#ffffff;">{{ $purpose ?? 'verifikasi keamanan' }}</strong> di akun <strong style="color:#ffffff;">GameVault</strong> Anda. Gunakan kode di bawah ini untuk melanjutkan proses verifikasi.
 </p>
 
 <!-- OTP Block -->

@@ -20,9 +20,19 @@
 @endpush
 
 @section('content')
+@php
+    $resolvedReturn = $returnQuery ?? array_filter(request()->only(['page', 'search', 'status']), fn ($v) => $v !== null && $v !== '');
+    if (old('return_page') || old('return_search') || old('return_status')) {
+        $resolvedReturn = array_filter([
+            'page'   => old('return_page'),
+            'search' => old('return_search'),
+            'status' => old('return_status'),
+        ], fn ($v) => $v !== null && $v !== '');
+    }
+@endphp
 
 <div class="page-header" style="justify-content: flex-start; gap: 16px; align-items: flex-start;">
-    <a href="{{ route('admin.games.index') }}" class="topbar-icon-btn" title="Kembali" style="margin-top: 4px;">
+    <a href="{{ route('admin.games.index', $resolvedReturn) }}" class="topbar-icon-btn" title="Kembali" style="margin-top: 4px;">
         <i class="fa-solid fa-arrow-left"></i>
     </a>
     <div class="page-header-left">
@@ -34,6 +44,9 @@
 <form action="{{ route('admin.games.update', $game->slug) }}" method="POST" enctype="multipart/form-data">
     @csrf
     @method('PUT')
+    <input type="hidden" name="return_page" value="{{ $resolvedReturn['page'] ?? '' }}">
+    <input type="hidden" name="return_search" value="{{ $resolvedReturn['search'] ?? '' }}">
+    <input type="hidden" name="return_status" value="{{ $resolvedReturn['status'] ?? '' }}">
 
     <div class="form-layout-split" style="display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start;">
 
@@ -252,7 +265,7 @@
                 <button type="submit" class="btn-primary" style="justify-content:center;">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan Perubahan
                 </button>
-                <a href="{{ route('admin.games.index') }}" class="btn-outline" style="justify-content:center;">
+                <a href="{{ route('admin.games.index', $resolvedReturn) }}" class="btn-outline" style="justify-content:center;">
                     <i class="fa-solid fa-xmark"></i> Batal
                 </a>
             </div>

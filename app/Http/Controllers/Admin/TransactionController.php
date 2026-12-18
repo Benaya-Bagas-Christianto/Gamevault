@@ -11,7 +11,11 @@ class TransactionController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Transaction::with(['user', 'details.game'])->latest();
+        Transaction::expireStalePending();
+
+        $query = Transaction::with(['user', 'details.game'])
+            ->where('status', '!=', 'pending')
+            ->latest();
 
         if ($status = $request->get('status')) {
             $query->where('status', $status);

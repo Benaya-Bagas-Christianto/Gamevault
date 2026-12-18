@@ -64,9 +64,10 @@
 
         <select name="status" class="form-control">
             <option value="">Semua Status</option>
-            <option value="paid"    {{ request('status') === 'paid'    ? 'selected' : '' }}>Paid</option>
-            <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-            <option value="failed"  {{ request('status') === 'failed'  ? 'selected' : '' }}>Failed</option>
+            <option value="paid"     {{ request('status') === 'paid'     ? 'selected' : '' }}>Paid</option>
+            <option value="refunded" {{ request('status') === 'refunded' ? 'selected' : '' }}>Refunded</option>
+            <option value="expired"  {{ request('status') === 'expired'  ? 'selected' : '' }}>Expired</option>
+            <option value="failed"   {{ request('status') === 'failed'   ? 'selected' : '' }}>Failed</option>
         </select>
 
         <input type="text" name="search" class="form-control"
@@ -119,11 +120,11 @@
             <tbody>
                 @forelse($transactions as $trx)
                 @php
-                    $st = $trx->status ?? 'pending';
+                    $st = $trx->status ?? 'failed';
                     $cls = match($st) {
-                        'paid'    => 'status-paid',
-                        'failed'  => 'status-failed',
-                        default   => 'status-pending',
+                        'paid'     => 'status-paid',
+                        'refunded' => 'status-pending',
+                        default    => 'status-failed',
                     };
                     $detailId = 'detail_' . $trx->id;
                     $items = $trx->details ?? $trx->transactionDetails ?? collect();
@@ -236,11 +237,11 @@
     <div class="mobile-cards-wrap">
         @forelse($transactions as $trx)
         @php
-            $st = $trx->status ?? 'pending';
+            $st = $trx->status ?? 'failed';
             $cls = match($st) {
-                'paid'    => 'status-paid',
-                'failed'  => 'status-failed',
-                default   => 'status-pending',
+                'paid'     => 'status-paid',
+                'refunded' => 'status-pending',
+                default    => 'status-failed',
             };
             $items = $trx->details ?? $trx->transactionDetails ?? collect();
             $detailId = 'mob_detail_' . $trx->id;

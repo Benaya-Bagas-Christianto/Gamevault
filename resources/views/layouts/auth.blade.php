@@ -22,7 +22,9 @@
     @media (max-width: 768px) {
       .auth-grid { grid-template-columns: 1fr; }
       .auth-panel { display: none; }
-      .auth-form-panel { border-left: none; }
+      .auth-form-panel { border-left: none; padding: 28px 20px; }
+      .auth-form-wrap h1 { font-size: 24px; }
+      .auth-form-wrap p.subtitle { margin-bottom: 24px; font-size: 14px; }
     }
   </style>
 </head>

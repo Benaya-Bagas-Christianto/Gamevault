@@ -121,13 +121,7 @@ class Import2KGames extends Command
 
             $desc = $appData['detailed_description'] ?? ($appData['short_description'] ?? 'No description.');
 
-            $releaseDate = now();
-            if (isset($appData['release_date']['date']) && !empty($appData['release_date']['date'])) {
-                try {
-                    $releaseDate = Carbon::parse($appData['release_date']['date'])->format('Y-m-d');
-                } catch (\Exception $e) {
-                }
-            }
+            $releaseDate = Game::parseSteamReleaseDate($appData['release_date']['date'] ?? null);
 
             $pcRequirements = $appData['pc_requirements'] ?? null;
 

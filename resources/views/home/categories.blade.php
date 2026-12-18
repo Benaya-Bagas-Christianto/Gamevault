@@ -9,9 +9,9 @@
         padding-top: 32px;
         padding-bottom: 64px;
         width: 100%;
-        max-width: 1380px;
-        margin: 0 auto;
-        padding-left: 24px;
+        max-width: none;
+        margin: 0;
+        padding-left: 0;
         padding-right: 24px;
     }
 
@@ -20,6 +20,7 @@
         align-items: center;
         justify-content: space-between;
         margin-bottom: 20px;
+        padding-left: 20px;
         flex-wrap: wrap;
         gap: 12px;
     }
@@ -29,6 +30,11 @@
         margin: 0;
         color: var(--c-ink);
         letter-spacing: 0.5px;
+    }
+
+    /* Hide mobile filter button on desktop */
+    .mobile-filter-trigger-btn {
+        display: none;
     }
 
     /* Mobile Quick Genre Scroll Bar */
@@ -99,6 +105,7 @@
         flex-shrink: 0;
         background: var(--c-surface-dark);
         border: 1px solid var(--c-hairline);
+        border-left: none;
         border-radius: 0;
         padding: 20px;
         position: sticky;
@@ -223,6 +230,7 @@
 
         .cat-top-header {
             margin-bottom: 12px;
+            padding-left: 0;
         }
         .cat-page-title {
             font-size: 1.25rem;

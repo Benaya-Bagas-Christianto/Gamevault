@@ -12,7 +12,7 @@
 
     /* Hero Section */
     .help-hero {
-        background: linear-gradient(180deg, rgba(18, 22, 25, 0.9) 0%, rgba(10, 12, 14, 0.95) 100%);
+        background: transparent;
         border-bottom: 1px solid var(--c-hairline);
         padding: 48px 0 36px;
         text-align: center;
@@ -63,13 +63,20 @@
         pointer-events: none;
     }
 
-    /* Layout Grid */
+    /* Layout Container & Grid */
+    .help-page-container {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding-left: 32px;
+        padding-right: 32px;
+    }
     .help-layout {
         display: grid;
-        grid-template-columns: 240px 1fr;
+        grid-template-columns: 280px 1fr;
         gap: 32px;
         align-items: flex-start;
-        padding-top: 36px;
+        padding-top: 32px;
     }
 
     /* Sidebar Navigation (Desktop) */
@@ -81,7 +88,7 @@
         background: var(--c-surface-dark);
         border: 1px solid var(--c-hairline);
         border-radius: 0;
-        padding: 16px;
+        padding: 20px;
     }
     .help-sidebar-title {
         font-size: 0.8rem;
@@ -410,6 +417,11 @@
             display: none !important;
         }
 
+        .help-page-container {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
         .help-layout {
             grid-template-columns: 1fr;
             gap: 16px;
@@ -522,9 +534,16 @@
         overflow: hidden;
     }
 
+    @media (max-width: 768px) {
+        #vaultbot-widget {
+            bottom: 74px;
+            right: 16px;
+        }
+    }
+
     @media (max-width: 600px) {
         #vaultbot-widget {
-            bottom: 16px;
+            bottom: 74px;
             right: 16px;
         }
         #vaultbot-toggle {
@@ -577,7 +596,7 @@
         </div>
     </div>
 
-    <div class="container">
+    <div class="help-page-container">
         <div class="help-layout">
             
             {{-- Desktop Sidebar Navigation --}}
@@ -852,8 +871,49 @@
 </div>
 
 <script>
-    // Smooth scrolling & active indicator for Help Navigation
+    // Smooth scrolling & bidirectional scroll-spy active indicator for Help Navigation
     const navLinks = document.querySelectorAll('.help-nav-link, .help-mobile-pill');
+    const topicSections = Array.from(document.querySelectorAll('.help-topic-item[id]'));
+    let scrollSpyLockedUntil = 0;
+
+    function setActiveHelpTopic(topicId) {
+        if (!topicId) return;
+        const targetHref = `#${topicId}`;
+        navLinks.forEach(l => l.classList.remove('active'));
+        document.querySelectorAll(`.help-nav-link[href="${targetHref}"], .help-mobile-pill[href="${targetHref}"]`)
+            .forEach(el => {
+                el.classList.add('active');
+                if (el.classList.contains('help-mobile-pill') && window.innerWidth <= 768) {
+                    const scroller = el.closest('.help-mobile-scroll');
+                    if (scroller) {
+                        const targetLeft = el.offsetLeft - (scroller.clientWidth / 2) + (el.offsetWidth / 2);
+                        scroller.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+                    }
+                }
+            });
+    }
+
+    function updateActiveTopicFromScroll() {
+        if (Date.now() < scrollSpyLockedUntil) return;
+        const visibleSections = topicSections.filter(sec => sec.style.display !== 'none');
+        if (visibleSections.length === 0) return;
+
+        // If near bottom of document, highlight the last visible topic
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40) {
+            setActiveHelpTopic(visibleSections[visibleSections.length - 1].id);
+            return;
+        }
+
+        const triggerY = window.innerWidth <= 768 ? 145 : 125;
+        let currentSection = visibleSections[0];
+        for (const section of visibleSections) {
+            if (section.getBoundingClientRect().top <= triggerY) {
+                currentSection = section;
+            }
+        }
+        setActiveHelpTopic(currentSection.id);
+    }
+
     navLinks.forEach(link => {
         link.addEventListener('click', function(e) {
             const href = this.getAttribute('href');
@@ -865,17 +925,39 @@
                     const elementPosition = target.getBoundingClientRect().top;
                     const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
 
+                    scrollSpyLockedUntil = Date.now() + 750;
+                    setActiveHelpTopic(href.slice(1));
+                    if (history.replaceState) {
+                        history.replaceState(null, '', href);
+                    }
+
                     window.scrollTo({
                         top: offsetPosition,
                         behavior: 'smooth'
                     });
-
-                    // Update active link state
-                    navLinks.forEach(l => l.classList.remove('active'));
-                    document.querySelectorAll(`a[href="${href}"]`).forEach(el => el.classList.add('active'));
                 }
             }
         });
+    });
+
+    let scrollSpyRaf = null;
+    window.addEventListener('scroll', () => {
+        if (scrollSpyRaf) return;
+        scrollSpyRaf = window.requestAnimationFrame(() => {
+            scrollSpyRaf = null;
+            updateActiveTopicFromScroll();
+        });
+    }, { passive: true });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.location.hash) {
+            const target = document.querySelector(window.location.hash);
+            if (target) {
+                setActiveHelpTopic(window.location.hash.slice(1));
+            }
+        } else {
+            updateActiveTopicFromScroll();
+        }
     });
 
     // Simple Live Search Filter for Help Topics
@@ -891,6 +973,7 @@
                 card.style.display = 'none';
             }
         });
+        updateActiveTopicFromScroll();
     }
 
     // --- VaultBot Chat Logic ---
